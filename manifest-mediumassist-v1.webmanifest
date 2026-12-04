@@ -1,0 +1,26 @@
+{
+  "id": "/pgi-medium-assist.github.io/",
+  "name": "PGI Medium Assist Pro",
+  "short_name": "Medium Assist Pro",
+  "lang": "fr",
+  "start_url": "/pgi-medium-assist.github.io/",
+  "scope": "/pgi-medium-assist.github.io/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/pgi-medium-assist.github.io/mediumassist-icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pgi-medium-assist.github.io/mediumassist-icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
