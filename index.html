@@ -1231,11 +1231,8 @@ const DEFAULT_SERVICES = `- Consultation telephone : 15 euros/10min — 22 euros
 
 const MODELS = {
   groq:[
-    {v:'llama-3.3-70b-versatile',l:'Llama 3.3 70B — GRATUIT (128k, recommande)'},
-    {v:'llama-3.1-70b-versatile',l:'Llama 3.1 70B — GRATUIT (128k)'},
-    {v:'llama-3.1-8b-instant',l:'Llama 3.1 8B — GRATUIT (tres rapide)'},
-    {v:'mixtral-8x7b-32768',l:'Mixtral 8x7B — GRATUIT (32k)'},
-    {v:'gemma2-9b-it',l:'Gemma 2 9B — GRATUIT'},
+    {v:'openai/gpt-oss-120b',l:'GPT-OSS 120B — plan gratuit Groq (recommandé)'},
+    {v:'openai/gpt-oss-20b',l:'GPT-OSS 20B — plan gratuit Groq (rapide)'},
   ],
   openrouter:[
     {v:'meta-llama/llama-3.3-70b-instruct:free',l:'Llama 3.3 70B — GRATUIT (128k)'},
@@ -1312,10 +1309,16 @@ function ls(k,v){
   if(v!==undefined){try{localStorage.setItem(k,v);}catch(e){}return v;}
   return localStorage.getItem(k)||'';
 }
+const GROQ_DEFAULT_MODEL='openai/gpt-oss-120b';
+const GROQ_RETIRED_MODELS=new Set(['llama-3.3-70b-versatile','llama-3.1-70b-versatile','llama-3.1-8b-instant','mixtral-8x7b-32768','gemma2-9b-it','llama3-70b-8192','llama3-8b-8192','llama-3.1-70b-specdec','llama-3.3-70b-specdec']);
+function resolveAIModel(provider,saved){
+  if(provider==='groq'&&(!saved||GROQ_RETIRED_MODELS.has(saved)))return GROQ_DEFAULT_MODEL;
+  return saved||'llama-3.3-70b-versatile';
+}
 const cfg={
   get provider(){return ls('ma_provider')||'groq';},
   get apiKey(){return ls('ma_apikey')||'';},
-  get model(){return ls('ma_model')||'llama-3.3-70b-versatile';},
+  get model(){return resolveAIModel(this.provider,ls('ma_model'));},
   get customUrl(){return ls('ma_custom_url')||'';},
   get workerUrl(){return ls('ma_worker_url')||'';},
   get workerToken(){return ls('ma_worker_token')||'';},
@@ -1375,6 +1378,12 @@ function getApiEndpoint(){
     case 'custom':return cfg.customUrl;
     default:return 'https://api.groq.com/openai/v1/chat/completions';
   }
+}
+function groqCompatibleBody(body){
+  if(cfg.provider!=='groq'||!['openai/gpt-oss-120b','openai/gpt-oss-20b'].includes(body.model))return body;
+  const {max_tokens,...rest}=body;
+  // Reasoning tokens also count toward the completion limit; preserve room for the visible answer.
+  return {...rest,max_completion_tokens:Math.min(2500,(max_tokens||600)+900),reasoning_effort:'low',include_reasoning:false};
 }
 function buildHeaders(){
   const h={'Content-Type':'application/json','Authorization':`Bearer ${cfg.apiKey}`};
@@ -1449,7 +1458,7 @@ async function callAI(userMsg,maxTokens=600,customSys=null,jsonMode=true){
     messages:[{role:'system',content:sys},{role:'user',content:userMsg}]};
   if(jsonMode&&cfg.provider!=='anthropic')body.response_format={type:'json_object'};
   try{
-    const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(body)});
+    const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(groqCompatibleBody(body))});
     if(!r.ok){
       if(r.status===401)toast('Cle API invalide','err');
       else if(r.status===429)toast('Limite API atteinte — patientez','warn');
@@ -2573,7 +2582,7 @@ async function generateEmailResponse(){
   }
   const sys='Tu es Frederick, medium et guide spirituel depuis plus de 25 ans, fondateur de ClairvoyanceMedium.com. Tu rediges des reponses a des questions par email — professionnelles, spirituelles, personnalisees.'+(directives?'\n\nDIRECTIVES OBLIGATOIRES :\n'+directives:'')+'\nRegles : reponse complete prete a envoyer (pas de JSON), ton chaleureux et spirituel, montrer que la question a ete vraiment lue, proposer naturellement une consultation si pertinent, longueur 150-300 mots.'+(histCtx?'\n'+histCtx:'');
   try{
-    const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify({model:cfg.model,max_tokens:700,temperature:0.7,messages:[{role:'system',content:sys},{role:'user',content:'Question recue par email :\n\n'+question+'\n\nRedige la reponse complete.'}]})});
+    const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(groqCompatibleBody({model:cfg.model,max_tokens:700,temperature:0.7,messages:[{role:'system',content:sys},{role:'user',content:'Question recue par email :\n\n'+question+'\n\nRedige la reponse complete.'}]}))});
     if(!r.ok){toast('Erreur IA','err');btn.textContent='GENERER LA REPONSE';btn.disabled=false;return;}
     const data=await r.json();const text=data.choices?.[0]?.message?.content||'';
     document.getElementById('email-response-text').textContent=text;
@@ -2592,7 +2601,7 @@ async function generateEmailResponse(){
       appBtnEmail.textContent='...';appBtnEmail.disabled=true;
       const sys='Tu es Frederick, médium et guide spirituel. Approfondis cette réponse email en la rendant plus riche spirituellement, avec plus de perceptions précises et de guidance. Garde le même ton mais développe davantage. Réponse complète prete à envoyer, pas de JSON.'+(directives?'\nDirectives : '+directives:'');
       try{
-        const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify({model:cfg.model,max_tokens:700,temperature:0.7,messages:[{role:'system',content:sys},{role:'user',content:'Question initiale : '+capturedQ+'\n\nMa réponse précédente : '+capturedR+'\n\nRécris une version approfondie, plus riche et plus précise.'}]})});
+        const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(groqCompatibleBody({model:cfg.model,max_tokens:700,temperature:0.7,messages:[{role:'system',content:sys},{role:'user',content:'Question initiale : '+capturedQ+'\n\nMa réponse précédente : '+capturedR+'\n\nRécris une version approfondie, plus riche et plus précise.'}]}))});
         const d=await r.json();const t2=d.choices?.[0]?.message?.content||'';
         document.getElementById('email-response-text').textContent=t2;
         S._lastEmailResponse.response=t2;
