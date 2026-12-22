@@ -1027,6 +1027,7 @@ button:not(.cb-close):not(.mini-close):hover,
 
     <div class="fg"><div class="fl">Periode</div>
       <select id="horoscope-period" class="fsel">
+        <option value="" disabled selected>Horoscope à faire pour</option>
         <option value="jour">Aujourd'hui</option>
         <option value="semaine">Cette semaine</option>
         <option value="mois">Ce mois</option>
@@ -2560,6 +2561,7 @@ function toggleTheme(btn){btn.classList.toggle('active-spread');}
 async function runHoroscope(){
   const sign=document.getElementById('horoscope-sign').value;
   const period=document.getElementById('horoscope-period').value;
+  if(!['jour','semaine','mois','annee','general'].includes(period)){toast('Sélectionnez la période de votre horoscope.','warn');document.getElementById('horoscope-period').focus();return;}
   const dobStr=document.getElementById('horoscope-dob').value.trim();
   const timeStr=document.getElementById('horoscope-time').value.trim();
   const place=document.getElementById('horoscope-place').value.trim();
