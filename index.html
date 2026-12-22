@@ -670,9 +670,13 @@ button:not(.cb-close):not(.mini-close):hover,
         <option value="anthropic">Anthropic — Claude (payant)</option>
         <option value="custom">URL personnalisee</option>
       </select></div>
-    <div class="fg"><div class="fl">Cle API</div>
-      <div class="api-row"><input type="password" id="s-apikey" class="fi" placeholder="gsk_... ou sk-..."><button class="eye-btn" onclick="toggleEye('s-apikey')">VOIR</button></div>
-      <div class="fhint" id="s-provider-hint">Cle gratuite sur <strong style="color:var(--cyan)">console.groq.com</strong> &rarr; API Keys (sans CB)</div></div>
+    <div class="fg"><div class="fl">Clé API</div>
+      <div class="api-row"><input type="password" id="s-apikey" class="fi" placeholder="gsk_... ou sk-..." autocomplete="off" autocapitalize="none" spellcheck="false"><button class="eye-btn" onclick="toggleEye('s-apikey')">VOIR</button></div>
+      <div class="fhint" id="s-provider-hint">Cle gratuite sur <strong style="color:var(--cyan)">console.groq.com</strong> &rarr; API Keys (sans CB)</div>
+      <div id="groq-quick-setup" style="display:none;margin-top:10px">
+        <p class="fhint">Collez votre clé Groq personnelle (gsk_…). GPT-OSS 120B est recommandé. <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">Créer une clé gratuite</a>.</p>
+        <button type="button" class="btn-primary" style="margin-top:8px" onclick="saveGroqKeyOnly()">ENREGISTRER LA CLÉ GROQ</button>
+      </div></div>
     <div class="fg" id="s-model-group"><div class="fl">Modele IA (changeable a tout moment)</div>
       <select id="s-model" class="fsel"></select>
       <div class="fhint">Modeles marques GRATUIT = aucun cout. Pour 1h de consultation, utilisez un modele 128k context minimum.</div></div>
@@ -1311,6 +1315,9 @@ function ls(k,v){
 }
 const GROQ_DEFAULT_MODEL='openai/gpt-oss-120b';
 const GROQ_RETIRED_MODELS=new Set(['llama-3.3-70b-versatile','llama-3.1-70b-versatile','llama-3.1-8b-instant','mixtral-8x7b-32768','gemma2-9b-it','llama3-70b-8192','llama3-8b-8192','llama-3.1-70b-specdec','llama-3.3-70b-specdec']);
+function isGroqKey(value){return /^gsk_\S+$/.test((value||'').trim());}
+function needsAISetup(){return !cfg.apiKey||(cfg.provider==='groq'&&!isGroqKey(cfg.apiKey));}
+function requireAISetup(){if(!needsAISetup())return false;openSettingsDrawer();toast('Renseignez votre clé API dans la configuration','warn');return true;}
 function resolveAIModel(provider,saved){
   if(provider==='groq'&&(!saved||GROQ_RETIRED_MODELS.has(saved)))return GROQ_DEFAULT_MODEL;
   return saved||'llama-3.3-70b-versatile';
@@ -1452,7 +1459,7 @@ function buildSysPrompt(){
 }
 
 async function callAI(userMsg,maxTokens=600,customSys=null,jsonMode=true){
-  if(!cfg.apiKey){toast('Cle API manquante — ouvrez les parametres','warn');return null;}
+  if(requireAISetup())return null;
   const sys=customSys||buildSysPrompt();
   const body={model:cfg.model,max_tokens:maxTokens,temperature:0.72,
     messages:[{role:'system',content:sys},{role:'user',content:userMsg}]};
@@ -1471,7 +1478,7 @@ async function callAI(userMsg,maxTokens=600,customSys=null,jsonMode=true){
 }
 
 async function callVisionAI(imageBase64,mimeType,promptText){
-  if(!cfg.apiKey){toast('Cle API manquante','warn');return null;}
+  if(requireAISetup())return null;
   let body;
   if(cfg.provider==='anthropic'){
     body={model:cfg.model,max_tokens:800,messages:[{role:'user',content:[
@@ -2570,6 +2577,7 @@ async function generateEmailResponse(){
   const directives=document.getElementById('email-directives').value.trim();
   const question=document.getElementById('email-question').value.trim();
   if(!question){toast('Collez la question du client','warn');return;}
+  if(requireAISetup())return;
   const btn=document.getElementById('btn-gen-email');btn.textContent='GENERATION EN COURS...';btn.disabled=true;
   document.getElementById('email-response-section').style.display='none';
   const c=S.emailClient;
@@ -2903,12 +2911,31 @@ function updateProviderUI(){
   const p=document.getElementById('s-provider').value;
   const models=MODELS[p]||[];
   const sel=document.getElementById('s-model');sel.innerHTML=models.map(m=>'<option value="'+m.v+'">'+m.l+'</option>').join('');
-  const saved=cfg.model;Array.from(sel.options).forEach(o=>{if(o.value===saved)o.selected=true;});
+  const saved=p===cfg.provider&&!needsAISetup()?cfg.model:(p==='groq'?GROQ_DEFAULT_MODEL:'');Array.from(sel.options).forEach(o=>{if(o.value===saved)o.selected=true;});
+  document.getElementById('groq-quick-setup').style.display=p==='groq'?'block':'none';
   document.getElementById('s-provider-hint').innerHTML=PROVIDER_HINTS[p]||'';
   document.getElementById('s-custom-group').style.display=p==='custom'?'block':'none';
   document.getElementById('s-model-group').style.display=p==='custom'?'none':'block';
 }
+function saveGroqKeyOnly(){
+  const key=document.getElementById('s-apikey').value.trim();
+  if(document.getElementById('s-provider').value!=='groq'||!isGroqKey(key)){toast('Collez une vraie clé Groq commençant par gsk_','warn');return;}
+  const choice=document.getElementById('s-model').value;
+  const model=MODELS.groq.some(m=>m.v===choice)?choice:GROQ_DEFAULT_MODEL;
+  const entries=[['ma_apikey',key],['ma_provider','groq'],['ma_model',model]];
+  let previous;
+  try{
+    previous=entries.map(([k])=>[k,localStorage.getItem(k)]);
+    for(const [k,v] of entries)localStorage.setItem(k,v);
+    if(entries.some(([k,v])=>localStorage.getItem(k)!==v))throw Error('storage');
+  }catch(e){
+    if(previous)for(const [k,v] of previous){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}}
+    toast('Sauvegarde impossible sur cet appareil. Vérifiez le stockage du navigateur.','err');return;
+  }
+  closeOverlay('settings-overlay');toast('Clé Groq enregistrée. Vous pouvez utiliser l’assistant.');
+}
 function saveSettings(){
+  if(document.getElementById('s-provider').value==='groq'&&document.getElementById('s-apikey').value.trim()&&!isGroqKey(document.getElementById('s-apikey').value)){toast('Collez une vraie clé Groq commençant par gsk_','warn');return;}
   ls('ma_provider',document.getElementById('s-provider').value);
   ls('ma_apikey',document.getElementById('s-apikey').value.trim());
   ls('ma_model',document.getElementById('s-model').value||document.getElementById('s-custom-url').value.trim());
@@ -2924,8 +2951,8 @@ function resetPrompt(){showConfirm('Reinitialiser le prompt','Restaurer le promp
 function toggleEye(id){const el=document.getElementById(id);el.type=el.type==='password'?'text':'password';}
 
 function openSettingsDrawer(){
-  document.getElementById('s-provider').value=cfg.provider||'groq';updateProviderUI();
-  document.getElementById('s-apikey').value=cfg.apiKey;
+  document.getElementById('s-provider').value=cfg.apiKey?(cfg.provider||'groq'):'groq';updateProviderUI();
+  document.getElementById('s-apikey').value=cfg.provider==='groq'&&!isGroqKey(cfg.apiKey)?'':cfg.apiKey;
   document.getElementById('s-custom-url').value=cfg.customUrl;
   document.getElementById('s-worker-url').value=cfg.workerUrl;
   document.getElementById('s-worker-token').value=cfg.workerToken;
@@ -3293,15 +3320,12 @@ function setWorkerError(){
 }
 
 (function init(){
+  if(needsAISetup())setTimeout(()=>{if(needsAISetup()&&!document.querySelector('.overlay.show'))openSettingsDrawer();},850);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){document.getElementById('no-support').classList.add('show');return;}
   // Load saved email directives permanently
   const savedDir=ls('ma_email_directives');
   if(savedDir){const el=document.getElementById('email-directives');if(el)el.value=savedDir;}
-  // Pre-populate from API key hint
-  if(!cfg.apiKey){
-    setTimeout(()=>toast('Configurez votre cle API dans les parametres (roue crantee)','warn'),1200);
-  }
   if(cfg.workerUrl){
     // Auto-ping worker status
     setTimeout(pingWorker, 800);
