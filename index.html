@@ -1662,6 +1662,52 @@ function showSessionBar(show){
 
 /* ═══ RECONNAISSANCE VOCALE ═══ */
 let recognition=null,recognitionSerial=0;
+// Some mobile speech engines emit expanding cumulative transcripts as new final results.
+// Use a small time-bounded overlap filter, not global text deduplication.
+const SPEECH_REPLAY_MS=6000,SPEECH_EXPANSION_MS=12000;
+function speechTokens(text){
+  return [...String(text||'').matchAll(/[\p{L}\p{N}\p{M}]+(?:['’\-][\p{L}\p{N}\p{M}]+)*/gu)].map(m=>({
+    word:m[0].toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/’/g,"'"),index:m.index
+  }));
+}
+function speechPrefix(a,b){return a.length<=b.length&&a.every((x,i)=>x===b[i]);}
+function mergeSpeechFinal(sess,raw,now=Date.now(),sameIndexPrevious=null){
+  const text=String(raw||'').trim();const units=speechTokens(text);if(!sess||!units.length)return '';
+  const incoming=units.map(t=>t.word);const last=sess._speechTail;
+  let cut=0;
+  // A genuinely finalized index may be reissued by buggy mobile browsers with an extended prefix.
+  if(sameIndexPrevious){
+    const indexed=speechTokens(sameIndexPrevious).map(t=>t.word);
+    if(speechPrefix(incoming,indexed))return '';
+    if(!speechPrefix(indexed,incoming))return ''; // conflicting final at an already delivered index
+    cut=indexed.length;
+  }
+  if(last){
+    const elapsed=now-last.at;
+    if(elapsed>=0&&elapsed<=SPEECH_REPLAY_MS&&speechPrefix(incoming,last.words)&&incoming.length===last.words.length){
+      last.at=now;return '';
+    }
+    if(elapsed>=0&&elapsed<=SPEECH_EXPANSION_MS){
+      if(incoming.length>last.words.length&&speechPrefix(last.words,incoming)&&(last.words.length>1||elapsed<=SPEECH_REPLAY_MS))cut=Math.max(cut,last.words.length);
+      else if(elapsed<=SPEECH_REPLAY_MS&&incoming.length<last.words.length&&speechPrefix(incoming,last.words)){last.at=now;return '';}
+    }
+    if(elapsed>=0&&elapsed<=SPEECH_REPLAY_MS){
+      const tail=speechTokens(sess.transcript||'').slice(-36).map(t=>t.word);
+      // A multi-word suffix echoed at the beginning of a new result is a replay.
+      for(let n=Math.min(tail.length,incoming.length,36);n>=2;n--){
+        if(speechPrefix(incoming.slice(0,n),tail.slice(-n))&&n>=Math.ceil(0.6*Math.min(incoming.length,last.words.length))){
+          // If the entire new segment is just a recent multiword replay, don't append it.
+          cut=Math.max(cut,n);break;
+        }
+      }
+    }
+  }
+  sess._speechTail={words:incoming,at:now};
+  if(cut>=units.length)return '';
+  const fresh=cut?text.slice(units[cut].index).trim():text;
+  if(fresh)sess.transcript=(sess.transcript||'')+fresh+' ';
+  return fresh;
+}
 function startRecognition(){
   try{initReco();if(!recognition)throw Error('micro');recognition.start();}
   catch(e){if(S.listening&&!S.isPaused)togglePause();toast('Impossible de démarrer le micro. Vérifiez le navigateur.','err');}
@@ -1670,19 +1716,24 @@ function initReco(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   const previous=recognition;recognition=null;if(previous){try{previous.abort();}catch(e){}}
   const rec=new SR();recognition=rec;rec.continuous=true;rec.interimResults=true;rec.lang=cfg.lang;rec.maxAlternatives=1;
-  rec._token=++recognitionSerial;const sess=S.session;const finalized=new Set();
+  rec._token=++recognitionSerial;const sess=S.session;const finalized=new Map();let highestFinalIndex=-1;
   const valid=()=>recognition===rec&&S.session===sess&&!sess?.endTime;
   rec.onstart=()=>{if(valid()&&S.listening&&!S.isPaused){S.micActive=true;if(!S.processing)setStatus('listening');}};
   rec.onresult=e=>{
     if(!valid()||S.isPaused||(!S.listening&&!S.stopping))return;
-    let finalParts=[],interimParts=[];
+    let changed=false,interimParts=[];
     for(let i=e.resultIndex||0;i<e.results.length;i++){
       const result=e.results[i];const text=String(result?.[0]?.transcript||'').trim();
-      if(result.isFinal){if(!finalized.has(i)){finalized.add(i);if(text)finalParts.push(text);}}
-      else if(text)interimParts.push(text);
+      if(result.isFinal){
+        const prior=finalized.get(i);if(!text||prior===text)continue;
+        // Update the index only if this is a new result or a valid cumulative extension.
+        if(prior&&(i<highestFinalIndex||!speechPrefix(speechTokens(prior).map(t=>t.word),speechTokens(text).map(t=>t.word))))continue;
+        finalized.set(i,text);highestFinalIndex=Math.max(highestFinalIndex,i);
+        if(mergeSpeechFinal(sess,text,Date.now(),prior||null))changed=true;
+      }else if(text)interimParts.push(text);
     }
-    if(finalParts.length&&sess){sess.transcript+=finalParts.join(' ')+' ';updateTranscriptUI();if(!S.stopping)scheduleLiveSuggestion();}
-    const el=document.getElementById('transcript-interim');if(el)el.textContent=interimParts.length?'> '+interimParts.join(' '):'';
+    if(changed&&sess){updateTranscriptUI();if(!S.stopping)scheduleLiveSuggestion();}
+    const el=document.getElementById('transcript-interim');if(el){const preview=sess?{transcript:sess.transcript,_speechTail:sess._speechTail?{...sess._speechTail}:null}:null;const pending=preview&&interimParts.length?mergeSpeechFinal(preview,interimParts.join(' ')):'';el.textContent=pending?'> '+pending:'';}
   };
   rec.onerror=e=>{
     if(!valid()||S.stopping)return;
