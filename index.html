@@ -1135,7 +1135,7 @@ button:not(.cb-close):not(.mini-close):hover,
       <div id="pendule-answer-display" style="min-height:40px;text-align:center"></div>
     </div>
     <div class="fg"><div class="fl">Question a poser au pendule</div>
-      <input type="text" id="pendule-question" class="fi" placeholder="Est-ce que son ex l'aime encore ?" maxlength="150"></div>
+      <input type="text" id="pendule-question" class="fi" placeholder="Est-ce le bon moment pour avancer ?" maxlength="150"><div style="font-size:11px;color:var(--text3);margin-top:5px">Tirage symbolique aléatoire, indépendant des faits. Interprétation IA à titre de réflexion.</div></div>
     <button class="btn-primary" style="background:rgba(0,255,204,0.12);border-color:rgba(0,255,204,0.3);color:var(--teal)" onclick="runPendule()">CONSULTER LE PENDULE</button>
     <div id="pendule-result" style="display:none;margin-top:12px">
       <div class="divider"></div>
@@ -2669,27 +2669,59 @@ async function runLigneDeLaMain(){
 }
 
 /* ═══ MODULE PENDULE ═══ */
-async function runPendule(){
-  const question=document.getElementById('pendule-question').value.trim();
-  if(!question){toast('Posez une question au pendule','warn');return;}
-  const btn=document.querySelector('#mod-pendule .btn-primary');btn.textContent='CONSULTATION...';btn.disabled=true;
-  const line=document.getElementById('pendule-line');line.style.animation='pendule-idle 0.4s ease-in-out infinite';
-  const t=S.session?.transcript||'';const c=S.activeClient;
-  const msg='Question au pendule : "'+question+'"'+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-400)+'"\nReponse contextuelle et non generique. JSON: {"reponse":"OUI","confiance":85,"explication":"explication en 2-3 phrases","nuance":"nuance si applicable"}\nReponse : "OUI", "NON", ou "INCERTAIN".';
-  const raw=await callAI(msg,350,null,true);const data=safeJSON(raw);
-  if(data?.reponse){
-    const rep=['OUI','NON','INCERTAIN'].includes(data.reponse.toUpperCase())?data.reponse.toUpperCase():'INCERTAIN';
-    const cls=rep==='OUI'?'pendule-yes':rep==='NON'?'pendule-no':'pendule-maybe';
-    document.getElementById('pendule-answer-display').innerHTML='<div class="pendule-answer '+cls+'">'+escapeHtml(rep)+'</div>'+(data.confiance?'<div style="text-align:center;font-size:11px;color:var(--text3)">Confiance : '+escapeHtml(data.confiance)+'%</div>':'');
-    line.style.animation='pendule-idle 1.8s ease-in-out infinite';
-    document.getElementById('pendule-explanation').innerHTML=escapeHtml(data.explication)+(data.nuance?'<br><br><em style="color:var(--yellow)">'+escapeHtml(data.nuance)+'</em>':'');
-    document.getElementById('pendule-result').style.display='block';
-    if(S.session)S.session.elements.pendule.push({question,reponse:rep,confiance:data.confiance,explication:data.explication,nuance:data.nuance,timestamp:Date.now()});
-    addModuleResult('pendule','PENDULE — "'+question+'"','REPONSE : '+rep+(data.confiance?' (confiance '+data.confiance+'%)':'')+'\n\n'+data.explication+(data.nuance?'\n\nNUANCE : '+data.nuance:''),null);
-    toast('Reponse du pendule : '+rep);
-    autoSaveSessionToClient();
+// Le tirage n'est ni une mesure physique ni une estimation de probabilité.
+function penduleSymbolicDraw(sample){
+  const values=['OUI','NON','INCERTAIN'];
+  if(sample===undefined){
+    const bytes=new Uint8Array(1);
+    do{crypto.getRandomValues(bytes);sample=bytes[0];}while(sample>=255);
   }
-  line.style.animation='pendule-idle 1.8s ease-in-out infinite';btn.textContent='CONSULTER LE PENDULE';btn.disabled=false;
+  if(!Number.isInteger(sample)||sample<0||sample>=255)throw new Error('Tirage invalide');
+  return values[sample%3];
+}
+function penduleSensitiveQuestion(q){
+  const t=String(q||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  return /\b(mourir|mort|deces|deceder|suicide|suicider|cancer|maladie|malade|diagnostic|enceinte|grossesse|avortement|medicament|traitement|operation|chirurgie|sante|violence|danger|agression|abus|accident|disparu|disparition|infidele|trompe|tromper|fidelite|investir|investissement|bourse|credit|pret|tribunal|justice|proces|paris sportifs|jeu d'argent)\b/u.test(t);
+}
+async function runPendule(){
+  const field=document.getElementById('pendule-question'),question=field.value.trim();
+  if(!question){toast('Posez une question au pendule','warn');return;}
+  const btn=document.querySelector('#mod-pendule .btn-primary');if(btn.disabled)return;
+  btn.textContent='CONSULTATION…';btn.disabled=true;
+  const line=document.getElementById('pendule-line');
+  const answer=document.getElementById('pendule-answer-display'),result=document.getElementById('pendule-result'),explanation=document.getElementById('pendule-explanation');
+  answer.innerHTML='';result.style.display='none';explanation.textContent='';
+  line.style.animation='pendule-idle 0.4s ease-in-out infinite';
+  const session=S.session;
+  try{
+    const sensitive=penduleSensitiveQuestion(question);
+    const rep=sensitive?'INCERTAIN':penduleSymbolicDraw();
+    const label=sensitive?'Question sensible : pas de tirage':'Tirage symbolique aléatoire';
+    const fallback=sensitive?'Cette question concerne une situation qui demande des informations vérifiables. Un pendule ne peut pas apporter une réponse fiable ; privilégiez une discussion directe ou un avis qualifié selon le sujet.':rep==='OUI'?'Le symbole invite à explorer ce qui pourrait faciliter votre démarche, sans garantir le résultat.':rep==='NON'?'Le symbole invite à reconsidérer votre démarche et à réfléchir à un autre angle, sans annoncer un échec.':'Le symbole invite à prendre du recul et à identifier ce qui manque pour vous faire une idée.';
+    let data=null;
+    if(!sensitive){
+      const sys='Tu aides un praticien à proposer une réflexion symbolique, sans prétendre prédire la réalité. Le résultat est un tirage aléatoire simulé, indépendant des faits et de la question. Ne modifie jamais son résultat. Ne déduis aucun fait, sentiment, comportement passé ou avenir réel, ni état de santé, ni intention cachée d’une personne. Pas de conseil médical, juridique ou financier, de promesse, de diagnostic, de certitude ni de vente. Si la question est sensible ou demande des faits inconnus, indique qu’un tirage ne peut pas les déterminer. Donne seulement une piste de réflexion pertinente et une question concrète à explorer. Réponds en français dans un objet JSON avec explication (2 phrases claires) et nuance (une phrase facultative).';
+      const msg=JSON.stringify({question,tirage_symbolique:rep,instruction:'Adapte la réflexion au sujet précis, sans interpréter le résultat comme un oui/non factuel et sans répéter une formule générique.'});
+      const raw=await callAI(msg,300,sys,true);
+      data=raw?safeJSON(raw):null;
+    }
+    if(session!==S.session||field.value.trim()!==question)return;
+    const exp=typeof data?.explication==='string'&&data.explication.trim()?data.explication.trim():fallback;
+    const nuance=typeof data?.nuance==='string'?data.nuance.trim():'';
+    const warning=sensitive?'Un pendule ne permet pas de trancher cette question.':'Ce résultat aléatoire est un support de réflexion, pas une prédiction ni une preuve.';
+    const cls=rep==='OUI'?'pendule-yes':rep==='NON'?'pendule-no':'pendule-maybe';
+    answer.innerHTML='<div class="pendule-answer '+cls+'">'+escapeHtml(rep)+'</div><div style="text-align:center;font-size:11px;color:var(--text3)">'+escapeHtml(label)+'</div>';
+    explanation.innerHTML=escapeHtml(exp)+(nuance?'<br><br><em style="color:var(--yellow)">'+escapeHtml(nuance)+'</em>':'')+'<br><br><span style="font-size:11px;color:var(--text3)">'+escapeHtml(warning)+'</span>';
+    result.style.display='block';
+    const savedExplanation=exp+'\n'+warning;
+    if(session===S.session){
+      if(session)session.elements.pendule.push({question,reponse:rep,explication:savedExplanation,nuance,timestamp:Date.now(),mode:sensitive?'sensible':'tirage_symbolique'});
+      addModuleResult('pendule','PENDULE — "'+question+'"',label.toUpperCase()+' : '+rep+'\n\n'+savedExplanation+(nuance?'\n\nNUANCE : '+nuance:''),null);
+      autoSaveSessionToClient();
+      toast(sensitive?'Question sensible : réponse non déterminable':'Tirage symbolique : '+rep);
+    }
+  }catch(e){toast('Pendule indisponible : réessayez, votre question est conservée.','warn');}
+  finally{line.style.animation='pendule-idle 1.8s ease-in-out infinite';btn.textContent='CONSULTER LE PENDULE';btn.disabled=false;}
 }
 
 /* ═══ MODULE ALERTES ═══ */
