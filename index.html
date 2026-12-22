@@ -320,6 +320,7 @@ footer{flex-shrink:0;padding:9px 12px 13px;background:rgba(17,17,17,0.98);
   font-family:'Inter',sans-serif;font-size:9px;font-weight:800;letter-spacing:0.5px;
   background:rgba(255,255,255,0.04);color:var(--text3);transition:all 0.2s;text-transform:uppercase;}
 .tab-btn.active-tab{background:rgba(204,68,255,0.12);color:var(--purple);border:1px solid rgba(204,68,255,0.2);}
+#tab-new-btn:not(.active-tab){background:rgba(204,68,255,.16);color:#e5b7ff;border:1px solid rgba(204,68,255,.45);opacity:1;} #tab-new-btn.active-tab{background:rgba(204,68,255,.28);color:#f3e5ff;border:1px solid #d393ff;} #client-sync-status{font-size:10px;line-height:1.5;color:var(--text2);margin:7px 0 10px;}
 
 /* PENDULE */
 .pendule-wrap{display:flex;flex-direction:column;align-items:center;padding:16px 0 8px;}
@@ -699,7 +700,10 @@ button:not(.cb-close):not(.mini-close):hover,
     <div class="fg"><div class="fl">URL du Worker</div><input type="text" id="s-worker-url" class="fi" placeholder="https://pgi-mediumassist.votreuser.workers.dev"></div>
     <div class="fg"><div class="fl">Token secret</div>
       <div class="api-row"><input type="password" id="s-worker-token" class="fi" placeholder="votre_token_secret"><button class="eye-btn" onclick="toggleEye('s-worker-token')">VOIR</button></div>
-      <div class="fhint">Laisser vide si Worker non configure — donnees stockees localement.</div></div>
+      <div class="fhint">Saisissez le même token privé une fois sur chaque appareil.</div></div>
+    <button class="btn-primary" type="button" id="cloud-connect-btn" onclick="connectCloudSync()">CONNECTER ET SYNCHRONISER</button>
+    <button class="btn-secondary" type="button" onclick="syncLocalArchives(true)">SYNCHRONISER LES ARCHIVES LOCALES</button>
+    <div id="cloud-sync-result" class="fhint" role="status"></div>
     <div class="divider"></div>
     <div class="section-title">COMPORTEMENT DE L'ASSISTANT</div>
     <div class="fg"><div class="fl">Instructions complementaires</div><textarea id="s-extra" class="fta" style="min-height:65px" placeholder="Ex: Ne jamais paraitre presse de vendre. Toujours commencer par de l'empathie..."></textarea></div>
@@ -748,6 +752,7 @@ button:not(.cb-close):not(.mini-close):hover,
       <button class="tab-btn active-tab" id="tab-list-btn" onclick="showClientTab('list')">MES CLIENTS</button>
       <button class="tab-btn" id="tab-new-btn" onclick="showClientTab('new')">NOUVEAU</button>
     </div>
+    <div id="client-sync-status" role="status">Synchronisation Cloudflare à vérifier</div>
     <div id="client-tab-list">
       <input type="text" class="search-bar" id="client-search" placeholder="Prénom, date (ex: 15/03), tél, signe..." oninput="filterClients()">
       <div id="client-list-container"><div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Chargement...</div></div>
@@ -1425,11 +1430,12 @@ function createSession(){
 
 /* ═══ CLOUDFLARE WORKER ═══ */
 async function workerRequest(method,path,body=null){
-  if(!cfg.workerUrl)return null;
+  if(!cfg.workerUrl||!cfg.workerToken)return null;
   try{
     const opts={method,headers:{'Content-Type':'application/json','Authorization':`Bearer ${cfg.workerToken}`}};
     if(body)opts.body=JSON.stringify(body);
-    const r=await fetch(cfg.workerUrl.replace(/\/$/,'')+path,opts);
+    const endpoint=new URL(cfg.workerUrl);if(endpoint.protocol!=='https:')return null;
+    const r=await fetch(cfg.workerUrl.replace(/\/$/,'')+path,{...opts,cache:'no-store'});
     if(!r.ok)return null;
     return await r.json();
   }catch(e){return null;}
@@ -2741,28 +2747,30 @@ async function saveReportToClient(){
     const key='ma_client_'+target.id;const stored=JSON.parse(ls(key)||'{}');
     const lc={...target,...stored,id:target.id};const sid=sess.id||report.generatedAt;
     if((lc.consultations||[]).some(c=>c.sessionId===sid)){report.savedToClient=true;toast('Rapport déjà enregistré.','info');return;}
-    const newConsult={...payload,date:new Date().toISOString(),cid:'c_'+Date.now(),sessionId:sid};
+    const newConsult={...payload,date:new Date().toISOString(),cid:'c_'+Date.now(),sessionId:sid,_cloudPending:true};
     lc.consultations=[newConsult,...(lc.consultations||[])];delete lc.activeSession;
     const local=writeLocalVerified(key,JSON.stringify(lc));
     const r=await workerRequest('POST','/clients/'+encodeURIComponent(target.id)+'/consultations',{...payload,sessionId:sid});
     if(!local&&!r){toast('Rapport non sauvegardé : téléchargez-le avant de fermer.','err');return;}
+    if(r?.cid){lc.consultations[0]={...newConsult,...r,_cloudPending:false};writeLocalVerified(key,JSON.stringify(lc));}
     report.savedToClient=true;Object.assign(target,lc);if(S.activeClient?.id===target.id)renderConsultHistory();
     document.getElementById('btn-save-rapport').style.display='none';
     closeOverlay('rapport-overlay');toast(r?'Rapport synchronisé dans la fiche client':'Rapport enregistré sur ce navigateur uniquement',r?'ok':'info');
   }finally{report.saving=false;}
 }
-function autoSaveReport(){
+async function syncSavedReports(pushLocal=false){const local=localArray('ma_reports');const remote=await workerRequest('GET','/reports');if(!Array.isArray(remote))return false;let complete=true;const merged=[...remote,...local.filter(l=>!remote.some(r=>r.id===l.id||(l.sessionId&&r.sessionId===l.sessionId)))];if(pushLocal){for(const entry of merged.filter(l=>!remote.some(r=>r.id===l.id||(l.sessionId&&r.sessionId===l.sessionId)))){const r=await workerRequest('POST','/reports',entry);if(r?.id){const idx=merged.findIndex(x=>x.id===entry.id);merged[idx]=r;}else complete=false;}}writeLocalVerified('ma_reports',JSON.stringify(merged));return complete;}
+async function autoSaveReport(){
   if(!S.currentReport)return;
   const reports=JSON.parse(ls('ma_reports')||'[]');
   const sessionId=S.currentReport.session?.id;const prior=reports.find(r=>sessionId&&r.sessionId===sessionId);
   const entry={id:prior?.id||'r_'+Date.now(),sessionId,clientId:S.currentReport.session?.clientId,clientName:S.currentReport.session?.clientName,date:new Date().toISOString(),resume:S.currentReport.data?.resume||'',fullText:S.currentReport.fullText};
   const next=[entry,...reports.filter(r=>r.id!==entry.id)];
-  if(!writeLocalVerified('ma_reports',JSON.stringify(next)))toast('Historique local indisponible : téléchargez votre rapport.','warn');
+  const local=writeLocalVerified('ma_reports',JSON.stringify(next));const remote=await workerRequest('POST','/reports',entry);if(!local&&!remote?.id)toast('Historique indisponible : téléchargez votre rapport.','warn');else if(!remote?.id)toast('Rapport conservé localement, synchronisation en attente.','warn');
 }
 
 /* ═══ HISTORIQUE RAPPORTS ═══ */
 function openRapportsOverlay(){
-  filterRapports();
+  filterRapports();syncSavedReports(false).then(()=>filterRapports());
   showRBilTab('rapports');
   openOverlay('rapports-overlay');
 }
@@ -2811,7 +2819,7 @@ function updateEmailClientDisplay(){
   else if(S.activeClient){S.emailClient=S.activeClient;el.textContent=S.activeClient.name+(S.activeClient.birthdate?' — '+S.activeClient.birthdate:'');}
   else el.textContent='Aucun client selectionne';
 }
-function openEmailClientSearch(){filterEmailClients();openOverlay('email-client-overlay');}
+function openEmailClientSearch(){filterEmailClients();openOverlay('email-client-overlay');loadClients().then(()=>filterEmailClients());}
 function filterEmailClients(){
   const q=(document.getElementById('email-client-search')?.value||'').toLowerCase();
   const clients=JSON.parse(ls('ma_clients_index')||'[]');
@@ -2888,12 +2896,13 @@ async function saveEmailConsultation(){
   if(email.saved||email.saving){toast('Cette réponse est déjà enregistrée.','info');return;}
   if(!email.clientId){toast('Sélectionnez un client avant de générer la réponse','warn');return;}
   email.saving=true;try{
-    const payload={summary:email.question.slice(0,100),question:email.question,response:email.response,date:email.date};
+    const payload={cid:email.id,summary:email.question.slice(0,100),question:email.question,response:email.response,date:email.date};
     const key='ma_client_'+email.clientId;const lc={...(S.emailClient?.id===email.clientId?S.emailClient:{}),...JSON.parse(ls(key)||'{}')};
     if((lc.emailConsultations||[]).some(c=>c.cid===email.id)){email.saved=true;return;}
-    lc.emailConsultations=[{...payload,cid:email.id},...(lc.emailConsultations||[])];
+    lc.emailConsultations=[{...payload,cid:email.id,_cloudPending:true},...(lc.emailConsultations||[])];
     const local=writeLocalVerified(key,JSON.stringify(lc));
     const remote=await workerRequest('POST','/clients/'+encodeURIComponent(email.clientId)+'/emailConsultations',payload);
+    if(remote?.cid){lc.emailConsultations[0]={...lc.emailConsultations[0],...remote,_cloudPending:false};writeLocalVerified(key,JSON.stringify(lc));}
     if(local||remote){email.saved=true;if(S.emailClient?.id===email.clientId)Object.assign(S.emailClient,lc);if(S.activeClient?.id===email.clientId)Object.assign(S.activeClient,lc);toast(remote?'Consultation email synchronisée':'Consultation email enregistrée sur ce navigateur uniquement');}
     else toast('Email non sauvegardé : copiez la réponse avant de quitter.','err');
   }finally{email.saving=false;}
@@ -2901,12 +2910,46 @@ async function saveEmailConsultation(){
 
 /* ═══ CLIENTS ═══ */
 let allClients=[];
+const MEDIUM_WORKER_URL='https://raspy-shape-95a7.contact-clairvoyancemedium.workers.dev';
+let archiveSyncBusy=false;
+function localArray(key){try{const a=JSON.parse(ls(key)||'[]');return Array.isArray(a)?a:[];}catch{return [];}}
+function localClient(id){try{return JSON.parse(ls('ma_client_'+id)||'null');}catch{return null;}}
+function newClientId(){return 'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,12);}
+function clientIndexRow(c,localOnly=false){return {id:c.id,name:c.name,phone:c.phone||'',birthdate:c.birthdate||'',sign:c.sign||'',createdAt:c.createdAt,consultations:(c.consultations||[]).map(x=>({date:x.date,summary:x.summary})),localOnly};}
+function cacheClient(c,localOnly){const item={...c};delete item.syncConfirmed;item._cloudPending=!!localOnly;const index=localArray('ma_clients_index');const next=[clientIndexRow(item,localOnly),...index.filter(v=>v.id!==item.id)];const ok=writeLocalVerified('ma_client_'+item.id,JSON.stringify(item))&&writeLocalVerified('ma_clients_index',JSON.stringify(next));allClients=[clientIndexRow(item,localOnly),...allClients.filter(v=>v.id!==item.id)];return ok;}
+function setClientSyncStatus(state){const el=document.getElementById('client-sync-status');if(!el)return;const pending=allClients.filter(c=>c.localOnly).length;el.textContent=(state==='connected'?'Cloudflare connecté · fiches synchronisées':state==='unavailable'?'Cloudflare inaccessible · données locales conservées':'Cloudflare non connecté · données locales')+(pending?' · '+pending+' fiche(s) locale(s) à synchroniser':'');el.style.color=state==='connected'&&!pending?'var(--green)':'var(--yellow)';}
 async function loadClients(){
-  const remote=await workerRequest('GET','/clients');
-  if(remote&&Array.isArray(remote)){allClients=remote;ls('ma_clients_index',JSON.stringify(remote));}
-  else{const local=ls('ma_clients_index');allClients=local?JSON.parse(local):[];}
-  renderClientList();
+ const local=localArray('ma_clients_index');const remote=await workerRequest('GET','/clients');
+ if(Array.isArray(remote)){const ids=new Set(remote.map(c=>c.id));const pending=local.filter(c=>!ids.has(c.id)&&localClient(c.id)).map(c=>({...c,localOnly:true}));allClients=[...remote.map(c=>({...c,localOnly:false})),...pending];writeLocalVerified('ma_clients_index',JSON.stringify(allClients));setClientSyncStatus('connected');}
+ else{allClients=local;setClientSyncStatus(cfg.workerToken?'unavailable':'local');}
+ renderClientList();return Array.isArray(remote)?remote:null;
 }
+async function persistNewClient(payload){const id=payload.id||newClientId();const candidate={...payload,id,createdAt:payload.createdAt||new Date().toISOString(),consultations:payload.consultations||[],emailConsultations:payload.emailConsultations||[]};const local=cacheClient(candidate,true);const remote=await workerRequest('POST','/clients',candidate);if(remote?.id===id&&remote.syncConfirmed===true){cacheClient(remote,false);return {client:remote,synced:true};}if(local)return {client:candidate,synced:false};return null;}
+async function flushPendingClient(c){let ok=true;const id=encodeURIComponent(c.id);if(c._pendingFields&&Object.keys(c._pendingFields).length){const r=await workerRequest('PUT','/clients/'+id,c._pendingFields);if(r?.id===c.id)c._pendingFields={};else ok=false;}
+ for(const item of c.consultations||[]){if(!item._cloudPending)continue;const r=await workerRequest('POST','/clients/'+id+'/consultations',item);if(r?.cid){Object.assign(item,r);item._cloudPending=false;}else ok=false;}
+ for(const item of c.emailConsultations||[]){if(!item._cloudPending)continue;const r=await workerRequest('POST','/clients/'+id+'/emailConsultations',item);if(r?.cid){Object.assign(item,r);item._cloudPending=false;}else ok=false;}
+ writeLocalVerified('ma_client_'+c.id,JSON.stringify(c));return ok;}
+async function syncLocalArchives(importLegacy=false){
+ if(archiveSyncBusy)return;archiveSyncBusy=true;const el=document.getElementById('cloud-sync-result');let count=0,unresolved=0;try{
+ const remote=await loadClients();if(!remote){if(el)el.textContent='Connexion privée requise. Vos données locales sont conservées.';return;}
+ const ids=new Set(remote.map(c=>c.id));for(const row of localArray('ma_clients_index')){const c=localClient(row.id);if(ids.has(row.id)){if(c){const ok=await flushPendingClient(c);if(!ok)unresolved++;}continue;}if(!c||(!c._cloudPending&&!importLegacy))continue;
+ if(!c._cloudPending&&remote.some(x=>x.name===c.name&&((c.phone&&x.phone===c.phone)||(c.birthdate&&x.birthdate===c.birthdate)))){unresolved++;continue;}
+ const saved=await persistNewClient(c);if(saved?.synced)count++;else unresolved++;}
+ if(!await syncSavedReports(true))unresolved++;await loadClients();if(el)el.textContent='Cloudflare connecté. '+count+' fiche(s) ajoutée(s). '+(unresolved?unresolved+' fiche(s) locale(s) à vérifier.':'Archives accessibles sur les appareils autorisés.');
+ toast(unresolved?'Synchronisation partielle : certaines fiches restent locales.':'Synchronisation terminée',unresolved?'warn':'ok');
+ }finally{archiveSyncBusy=false;}
+}
+async function connectCloudSync(){
+ const btn=document.getElementById('cloud-connect-btn'),out=document.getElementById('cloud-sync-result');const url=document.getElementById('s-worker-url').value.trim()||MEDIUM_WORKER_URL,token=document.getElementById('s-worker-token').value.trim();
+ if(!token){out.textContent='Saisissez votre token privé Cloudflare.';return;}
+ if(url.replace(/\/$/,'')!==MEDIUM_WORKER_URL&&url.replace(/\/$/,'')!==(cfg.workerUrl||'').replace(/\/$/,'')){out.textContent='Utilisez l’adresse Cloudflare dédiée à cette application.';return;}
+ btn.disabled=true;out.textContent='Vérification de la connexion…';try{const r=await fetch(url.replace(/\/$/,'')+'/ping',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).status){out.textContent='Connexion refusée : vérifiez le token. Aucune donnée transmise.';return;}
+ if(!writeLocalVerified('ma_worker_url',url)||!writeLocalVerified('ma_worker_token',token)){out.textContent='Le navigateur ne permet pas de garder la connexion. Vérifiez le stockage.';return;}
+ await pingWorker();await syncLocalArchives(false);await restoreSharedSettings();
+ }catch{out.textContent='Connexion impossible. Les données locales restent intactes.';}finally{btn.disabled=false;}
+}
+async function restoreSharedSettings(){const profile=await workerRequest('GET','/voice');if(profile?.fft&&!cfg.voiceProfile?.fft)writeLocalVerified('ma_voice',JSON.stringify(profile));const directives=await workerRequest('GET','/settings/email-directives');if(directives?.value!=null&&!ls('ma_email_directives'))writeLocalVerified('ma_email_directives',directives.value);const settings=await workerRequest('GET','/settings/medium-preferences');try{const obj=JSON.parse(settings?.value||'null');if(obj&&typeof obj==='object'){for(const k of ['ma_extra','ma_services','ma_lang','ma_sys_prompt'])if(typeof obj[k]==='string'&&!ls(k))writeLocalVerified(k,obj[k]);}}catch{}}
+async function saveSharedSettings(){const payload={};for(const k of ['ma_extra','ma_services','ma_lang','ma_sys_prompt']){const v=ls(k);if(v!=null)payload[k]=v;}return workerRequest('PUT','/settings/medium-preferences',{value:JSON.stringify(payload)});}
 function renderClientList(){
   const q=(document.getElementById('client-search')?.value||'').toLowerCase();
   const filtered=allClients.filter(c=>{
@@ -2948,7 +2991,7 @@ async function selectClient(id){
   if(S.session&&!S.session.endTime&&S.session.clientId&&S.session.clientId!==id){toast('Terminez la consultation actuelle avant de changer de client.','warn');return;}
   let client=null;
   const remote=await workerRequest('GET','/clients/'+id);
-  if(remote)client=remote;
+  if(remote){const local=localClient(id);if(local&&(local._pendingFields||local.consultations?.some(c=>c._cloudPending)||local.emailConsultations?.some(c=>c._cloudPending))){await flushPendingClient(local);const refreshed=await workerRequest('GET','/clients/'+id);client=refreshed||remote;}else client=remote;}
   else{const lc=ls('ma_client_'+id);client=lc?JSON.parse(lc):allClients.find(c=>c.id===id)||null;}
   if(!client)return;
   S.activeClient=client;updateClientBanner();closeOverlay('client-overlay');
@@ -2975,20 +3018,18 @@ function updateClientBanner(){
   document.getElementById('client-banner').classList.add('show');
 }
 
+let creatingClient=false;
 async function createClient(){
+  if(creatingClient)return;
   if(S.session&&!S.session.endTime&&S.session.clientId){toast('Terminez la consultation actuelle avant de créer une autre fiche.','warn');return;}
   const name=document.getElementById('nc-name').value.trim();
   if(!name){toast('Prenom requis','warn');return;}
   const payload={name,phone:document.getElementById('nc-phone').value.trim(),birthdate:document.getElementById('nc-dob').value.trim(),sign:document.getElementById('nc-sign').value.trim(),profile:document.getElementById('nc-profile').value.trim()};
   if(payload.birthdate&&!parseDOBText(payload.birthdate)){toast('Vérifiez la date de naissance (JJ/MM/AAAA).','warn');return;}
-  let client=await workerRequest('POST','/clients',payload);
-  if(!client){
-    const id='c_'+Date.now();client={...payload,id,createdAt:new Date().toISOString(),consultations:[],emailConsultations:[]};
-    const index=JSON.parse(ls('ma_clients_index')||'[]');
-    index.unshift({id,name:client.name,phone:client.phone,birthdate:client.birthdate,createdAt:client.createdAt});
-    if(!writeLocalVerified('ma_client_'+id,JSON.stringify(client))||!writeLocalVerified('ma_clients_index',JSON.stringify(index))){toast('Fiche non enregistrée : stockage du navigateur indisponible.','err');return;}allClients=index;
-  } else allClients.unshift({id:client.id,name:client.name,phone:client.phone,birthdate:client.birthdate,createdAt:client.createdAt});
-  S.activeClient=client;if(S.session&&!S.session.endTime&&!S.session.clientId){S.session.clientId=client.id;S.session.clientName=client.name;document.getElementById('sbar-client').textContent=client.name;}updateClientBanner();closeOverlay('client-overlay');toast('Client cree : '+name);
+  creatingClient=true;let saved;try{saved=await persistNewClient(payload);}finally{creatingClient=false;}
+  if(!saved){toast('Fiche non enregistrée. Conservez les informations et réessayez.','err');return;}
+  const client=saved.client;
+  S.activeClient=client;if(S.session&&!S.session.endTime&&!S.session.clientId){S.session.clientId=client.id;S.session.clientName=client.name;document.getElementById('sbar-client').textContent=client.name;}updateClientBanner();closeOverlay('client-overlay');toast(saved.synced?'Client créé et synchronisé Cloudflare : '+name:'Client enregistré sur cet appareil. Synchronisation Cloudflare en attente.',saved.synced?'ok':'warn');
   document.getElementById('nc-name').value='';document.getElementById('nc-phone').value='';document.getElementById('nc-dob').value='';document.getElementById('nc-sign').value='';document.getElementById('nc-profile').value='';
 }
 
@@ -3085,8 +3126,9 @@ async function saveClientInfo(){
   const target=S.activeClient;const updates={name:document.getElementById('cf-name').value.trim(),phone:document.getElementById('cf-phone').value.trim(),birthdate:document.getElementById('cf-dob').value.trim(),sign:document.getElementById('cf-sign').value.trim()};
   if(!updates.name||(updates.birthdate&&!parseDOBText(updates.birthdate))){toast('Vérifiez le prénom et la date de naissance.','warn');return;}
   const next={...target,...updates};const local=writeLocalVerified('ma_client_'+target.id,JSON.stringify(next));
-  const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),next);
+  const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),updates);
   if(!local&&!remote){toast('Infos non sauvegardées : gardez le formulaire ouvert.','err');return;}
+  if(local){const stored=localClient(target.id)||next;if(!remote)stored._pendingFields={...(stored._pendingFields||{}),...updates};else if(stored._pendingFields)for(const k of Object.keys(updates))delete stored._pendingFields[k];writeLocalVerified('ma_client_'+target.id,JSON.stringify(stored));}
   Object.assign(target,updates);if(S.activeClient?.id===target.id)updateClientBanner();
   const index=JSON.parse(ls('ma_clients_index')||'[]');const idx=index.findIndex(c=>c.id===target.id);
   if(idx>=0){index[idx]={...index[idx],...updates};writeLocalVerified('ma_clients_index',JSON.stringify(index));allClients=index;}
@@ -3094,9 +3136,10 @@ async function saveClientInfo(){
 }
 async function saveClientNotes(){
   if(!S.activeClient)return;
-  const target=S.activeClient;const next={...target,profile:document.getElementById('cf-profile').value.trim(),notes:document.getElementById('cf-notes').value.trim()};
-  const local=writeLocalVerified('ma_client_'+target.id,JSON.stringify(next));const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),next);
+  const target=S.activeClient;const updates={profile:document.getElementById('cf-profile').value.trim(),notes:document.getElementById('cf-notes').value.trim()};const next={...target,...updates};
+  const local=writeLocalVerified('ma_client_'+target.id,JSON.stringify(next));const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),updates);
   if(!local&&!remote){toast('Notes non sauvegardées : gardez le formulaire ouvert.','err');return;}
+  if(local){const stored=localClient(target.id)||next;if(!remote)stored._pendingFields={...(stored._pendingFields||{}),...updates};else if(stored._pendingFields)for(const k of Object.keys(updates))delete stored._pendingFields[k];writeLocalVerified('ma_client_'+target.id,JSON.stringify(stored));}
   Object.assign(target,next);toast(remote?'Notes synchronisées':'Notes enregistrées sur ce navigateur uniquement');
 }
 function confirmDeleteClient(){showConfirm('Supprimer ce client','Supprimer definitivement '+S.activeClient?.name+' et tout son historique ?',deleteClient);}
@@ -3212,6 +3255,7 @@ async function saveSettings(){
   ls('ma_extra',document.getElementById('s-extra').value.trim());
   ls('ma_services',document.getElementById('s-services').value.trim());
   ls('ma_lang',document.getElementById('s-lang').value);
+  if(cfg.workerToken){const server=await saveSharedSettings();if(server?.ok)await pingWorker();else toast('Préférences locales : synchronisation Cloudflare non confirmée.','warn');}
   closeOverlay('settings-overlay');if(aiStatus==='durable')toast('Paramètres sauvegardés');else toastAIStorage(aiStatus);
 }
 function resetPrompt(){showConfirm('Reinitialiser le prompt','Restaurer le prompt systeme par defaut ?',()=>{ls('ma_sys_prompt',DEFAULT_SYSTEM_PROMPT);ls('ma_services',DEFAULT_SERVICES);toast('Prompt reinitialise');});}
@@ -3221,7 +3265,7 @@ function openSettingsDrawer(){
   document.getElementById('s-provider').value=cfg.apiKey?(cfg.provider||'groq'):'groq';updateProviderUI();
   document.getElementById('s-apikey').value=cfg.provider==='groq'&&!isGroqKey(cfg.apiKey)?'':cfg.apiKey;
   document.getElementById('s-custom-url').value=cfg.customUrl;
-  document.getElementById('s-worker-url').value=cfg.workerUrl;
+  document.getElementById('s-worker-url').value=cfg.workerUrl||MEDIUM_WORKER_URL;
   document.getElementById('s-worker-token').value=cfg.workerToken;
   document.getElementById('s-extra').value=cfg.extra;
   document.getElementById('s-services').value=cfg.services||DEFAULT_SERVICES;
@@ -3350,11 +3394,7 @@ function showRBilTab(tab){
   if(tab==='clients'){loadBilanClients();}
 }
 async function loadBilanClients(){
-  if(!allClients.length){
-    const remote=await workerRequest('GET','/clients');
-    if(remote&&Array.isArray(remote)){allClients=remote;ls('ma_clients_index',JSON.stringify(remote));}
-    else{const loc=ls('ma_clients_index');allClients=loc?JSON.parse(loc):[];}
-  }
+  await loadClients();
   filterBilanClients();
 }
 function filterBilanClients(){
@@ -3499,13 +3539,8 @@ async function createClientFromEmail(){
       createdAt:new Date().toISOString(),consultations:[],emailConsultations:[]};
     const index=JSON.parse(ls('ma_clients_index')||'[]');
     index.unshift({id,name:newClient.name,phone:'',birthdate:'',createdAt:newClient.createdAt});
-    ls('ma_clients_index',JSON.stringify(index));
-    ls('ma_client_'+id,JSON.stringify(newClient));
-    allClients=index;
-    S.emailClient=newClient;
-    updateEmailClientDisplay();
-    await workerRequest('POST','/clients',newClient);
-    toast('Fiche creee : '+newClient.name);
+    const saved=await persistNewClient(newClient);if(!saved){toast('Fiche non enregistrée.','err');return;}
+    S.emailClient=saved.client;updateEmailClientDisplay();toast(saved.synced?'Fiche synchronisée Cloudflare':'Fiche locale, synchronisation en attente.',saved.synced?'ok':'warn');
   }
 }
 
@@ -3614,12 +3649,7 @@ function setWorkerError(){
       if(p?.fft){const existing=cfg.voiceProfile;if(!existing?.fft)ls('ma_voice',JSON.stringify(p));}
     });
     // Sync clients index from Worker
-    workerRequest('GET','/clients').then(clients=>{
-      if(clients&&Array.isArray(clients)&&clients.length>0){
-        allClients=clients;
-        ls('ma_clients_index',JSON.stringify(clients));
-      }
-    });
+    loadClients().then(remote=>{if(remote)syncLocalArchives(false);});syncSavedReports(false);restoreSharedSettings();
     // Sync email directives from Worker
     workerRequest('GET','/settings/email-directives').then(data=>{
       if(data?.value&&!ls('ma_email_directives')){
