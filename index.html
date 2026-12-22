@@ -686,14 +686,17 @@ button:not(.cb-close):not(.mini-close):hover,
     <div class="fg"><label class="fl" for="pr-last">Nom</label><input id="pr-last" class="fi" type="text" maxlength="80" autocomplete="off" required placeholder="Nom de famille"></div>
    </div>
    <div class="fg"><label class="fl" for="pr-city">Ville professionnelle (facultative)</label><input id="pr-city" class="fi" type="text" maxlength="80" autocomplete="off" placeholder="Ville de l'organisation"></div>
-   <div class="fg"><label class="fl" for="pr-org">Organisation ou marque publique (facultative)</label><input id="pr-org" class="fi" type="text" maxlength="100" autocomplete="off" placeholder="Nom public de l’entreprise ou de l’organisation"><div class="pr-muted">Permet de rechercher ses comptes officiels sur les réseaux sociaux. Ne saisissez pas un pseudonyme privé.</div></div>
+   <div class="fg"><label class="fl" for="pr-org">Organisation ou marque publique (facultative)</label><input id="pr-org" class="fi" type="text" maxlength="100" autocomplete="off" placeholder="Nom public de l’entreprise ou de l’organisation"><div class="pr-muted">Facultatif : les organisations candidates trouvées dans le registre seront recherchées automatiquement. N’indiquez pas de pseudonyme privé.</div></div>
    <label class="pr-consent"><input id="pr-consent" type="checkbox" required><span>Je suis la personne recherchée ou elle m’a autorisé à vérifier ses références professionnelles publiques. Aucun profil privé ni renseignement intime ne doit être recherché.</span></label>
-   <button id="pr-launch" type="submit" class="btn-primary">LANCER LA RECHERCHE</button>
+   <button id="pr-launch" type="submit" class="btn-primary">LANCER TOUTES LES RECHERCHES</button>
   </form>
   <div id="pr-summary" class="pr-summary" role="status" aria-live="polite" hidden></div>
   <section class="pr-section" id="pr-registry" hidden><div class="pr-section-head">ENTREPRISES · REGISTRE PUBLIC <span class="pr-status"></span></div><div class="pr-results"></div></section>
   <section class="pr-section" id="pr-encyclopedia" hidden><div class="pr-section-head">RÉFÉRENCES ENCYCLOPÉDIQUES <span class="pr-status"></span></div><div class="pr-results"></div></section>
-  <section class="pr-section" id="pr-publications" hidden><div class="pr-section-head">PUBLICATIONS & OUVRAGES <span class="pr-status"></span></div><div class="pr-results"></div></section>
+  <section class="pr-section" id="pr-publications" hidden><div class="pr-section-head">PUBLICATIONS · CROSSREF <span class="pr-status"></span></div><div class="pr-results"></div></section>
+  <section class="pr-section" id="pr-books" hidden><div class="pr-section-head">OUVRAGES · OPEN LIBRARY <span class="pr-status"></span></div><div class="pr-results"></div></section>
+  <section class="pr-section" id="pr-hal" hidden><div class="pr-section-head">ARCHIVES SCIENTIFIQUES · HAL <span class="pr-status"></span></div><div class="pr-results"></div></section>
+  <section class="pr-section" id="pr-datacite" hidden><div class="pr-section-head">DONNÉES & PUBLICATIONS · DATACITE <span class="pr-status"></span></div><div class="pr-results"></div></section>
   <section class="pr-section" id="pr-social" hidden><div class="pr-section-head">RÉSEAUX SOCIAUX · PAGES OFFICIELLES <span class="pr-status"></span></div><div class="pr-results"></div><div class="pr-links"></div></section>
   <section class="pr-section" id="pr-professional" hidden><div class="pr-section-head">RECHERCHES COMPLÉMENTAIRES <span class="pr-status">Liens à ouvrir</span></div><div class="pr-links"></div></section>
   <p class="pr-muted">Les résultats de cette recherche ne sont pas sauvegardés, transmis aux modules de voyance ou intégrés aux fiches clients. Ils disparaissent à la fermeture. Aucune adresse privée, date de naissance, numéro, donnée intime ou compte privé n’est affiché.</p>
@@ -1620,7 +1623,7 @@ function hasVision(){
 
 /* ═══ RECHERCHE PUBLIQUE AUTORISÉE ═══ */
 let prGeneration=0,prController=null;
-const PR_IDS=['pr-registry','pr-encyclopedia','pr-publications','pr-professional','pr-social'];
+const PR_IDS=['pr-registry','pr-encyclopedia','pr-publications','pr-books','pr-hal','pr-datacite','pr-professional','pr-social'];
 function prNormalize(s){return String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/['’\-–.]/g,' ').replace(/\s+/g,' ').trim();}
 function prNameMatch(given,family,first,last){return prNormalize(family)===prNormalize(last)&&(prNormalize(given)===prNormalize(first)||prNormalize(given).startsWith(prNormalize(first)+' '));}
 function prValidName(s){return typeof s==='string'&&s.trim().length>=2&&s.trim().length<=80&&/^[\p{L}\p{M}][\p{L}\p{M}\s.'’\-–]*$/u.test(s.trim());}
@@ -1628,7 +1631,7 @@ function prClear(){for(const id of PR_IDS){const sec=document.getElementById(id)
 function openPublicResearch(){if(S.session&&!S.session.endTime){toast('Terminez la consultation avant une recherche publique.','warn');return;}prClear();openOverlay('public-research-overlay');}
 function publicResearchBackdrop(event){if(event.target.id==='public-research-overlay')closePublicResearch();}
 function closePublicResearch(){prGeneration++;prController?.abort();prController=null;prClear();for(const id of ['pr-first','pr-last','pr-city','pr-org'])document.getElementById(id).value='';document.getElementById('pr-consent').checked=false;document.getElementById('pr-launch').disabled=false;closeOverlay('public-research-overlay');}
-function prSection(id,status,rows){const sec=document.getElementById(id);sec.hidden=false;sec.querySelector('.pr-status').textContent=status;const box=sec.querySelector('.pr-results');box.replaceChildren();for(const row of rows||[]){const d=document.createElement('div');d.className='pr-card';const title=document.createElement('strong');title.textContent=row.title;d.appendChild(title);const detail=document.createElement('p');detail.textContent=row.detail;d.appendChild(detail);if(row.url){const a=document.createElement('a');a.textContent='Voir la source publique ↗';a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(a);}if(row.source){const a=document.createElement('a');a.textContent='Référence Wikidata ↗';a.href=row.source;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(document.createElement('br'));d.appendChild(a);}box.appendChild(d);}if(!rows?.length){const d=document.createElement('div');d.className='pr-card pr-muted';d.textContent=status==='Organisation facultative'?'Les comptes officiels sont recherchés uniquement pour l’organisation renseignée.':status.includes('indisponible')?'Source indisponible : vérifiez à nouveau plus tard.':status.includes('Recherche')?'Interrogation de la source…':'Aucune référence nominale dans les premiers résultats. Cela ne prouve pas une absence sur Internet.';box.appendChild(d);}}
+function prSection(id,status,rows){const sec=document.getElementById(id);sec.hidden=false;sec.querySelector('.pr-status').textContent=status;const box=sec.querySelector('.pr-results');box.replaceChildren();for(const row of rows||[]){const d=document.createElement('div');d.className='pr-card';const title=document.createElement('strong');title.textContent=row.title;d.appendChild(title);const detail=document.createElement('p');detail.textContent=row.detail;d.appendChild(detail);if(row.url){const a=document.createElement('a');a.textContent='Voir la source publique ↗';a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(a);}if(row.source){const a=document.createElement('a');a.textContent='Référence Wikidata ↗';a.href=row.source;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(document.createElement('br'));d.appendChild(a);}box.appendChild(d);}if(!rows?.length){const d=document.createElement('div');d.className='pr-card pr-muted';d.textContent=status==='Organisation facultative'?'Les comptes officiels sont recherchés uniquement pour l’organisation renseignée.':status==='Aucune organisation candidate'?'Aucune organisation publique identifiable dans le registre ; indiquez son nom si vous le connaissez.':status.includes('indisponible')?'Source indisponible : vérifiez à nouveau plus tard.':status.includes('Recherche')?'Interrogation de la source…':'Aucune référence nominale dans les premiers résultats. Cela ne prouve pas une absence sur Internet.';box.appendChild(d);}}
 async function prFetch(url,signal){const r=await fetch(url,{signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});if(!r.ok)throw Error('Source indisponible');return r.json();}
 function prRegistryRows(data,first,last,city){if(!Array.isArray(data?.results))throw Error('format');const rows=[];for(const x of data.results){if(!/^\d{9}$/.test(String(x.siren||'')))continue;
  const dir=(Array.isArray(x.dirigeants)?x.dirigeants:[]).find(d=>prNameMatch(d.prenoms,d.nom,first,last));if(!dir)continue;
@@ -1677,29 +1680,52 @@ async function prSocialOrganization(org,signal){
  const endpoint=new URL('https://query.wikidata.org/sparql');endpoint.searchParams.set('query',q);endpoint.searchParams.set('format','json');
  return prSocialRows(await prFetch(endpoint.href,signal),candidates);
 }
+function prHALRows(data,first,last){
+ if(!Array.isArray(data?.response?.docs))throw Error('format');
+ const wanted=prNormalize(first+' '+last);
+ return data.response.docs.filter(x=>Array.isArray(x.authFullName_s)&&x.authFullName_s.some(a=>prNormalize(a)===wanted)&&typeof x.uri_s==='string').slice(0,6).flatMap(x=>{
+ try{const u=new URL(x.uri_s);if(!['hal.science','hal.archives-ouvertes.fr'].includes(u.hostname)&&!u.hostname.endsWith('.hal.science'))return [];if(!/^\/(?:hal|tel|halshs|dumas|inria)-[0-9]+(?:v[0-9]+)?\/?$/.test(u.pathname))return [];u.protocol='https:';u.search='';u.hash='';return [{title:String(x.title_s?.[0]||'Publication HAL').slice(0,200),detail:'HAL · '+(Number.isInteger(x.producedDateY_i)?x.producedDateY_i:'année non précisée')+' · auteur homonyme possible',url:u.href}];}catch{return [];}
+ });
+}
+async function prHAL(first,last,signal){const u=new URL('https://api.archives-ouvertes.fr/search/');for(const [k,v] of Object.entries({q:'authFullName_s:"'+first+' '+last+'"',fl:'title_s,docid,uri_s,authFullName_s,producedDateY_i',rows:'10',wt:'json'}))u.searchParams.set(k,v);return prHALRows(await prFetch(u.href,signal),first,last);}
+function prDataciteRows(data,first,last){if(!Array.isArray(data?.data))throw Error('format');return data.data.map(x=>x.attributes||{}).filter(x=>Array.isArray(x.creators)&&x.creators.some(c=>prNameMatch(c.givenName,c.familyName,first,last))&&typeof x.doi==='string'&&/^10\.\d{4,9}\/[^\s<>]+$/.test(x.doi)).slice(0,6).map(x=>({title:String(x.titles?.[0]?.title||'Publication DataCite').slice(0,200),detail:'DataCite · '+(Number.isInteger(x.publicationYear)?x.publicationYear:'année non précisée')+' · auteur homonyme possible',url:'https://doi.org/'+encodeURIComponent(x.doi).replace(/%2F/gi,'/')}));}
+async function prDatacite(first,last,signal){const u=new URL('https://api.datacite.org/dois');u.searchParams.set('query','creators.givenName:"'+first+'" AND creators.familyName:"'+last+'"');u.searchParams.set('page[size]','10');return prDataciteRows(await prFetch(u.href,signal),first,last);}
+function prCandidateOrganizations(rows,first,last){
+ const a=prNormalize(first+' '+last),b=prNormalize(last+' '+first);
+ return [...new Set((rows||[]).map(r=>r.title).filter(v=>v&&prValidOrg(v)&&![a,b].includes(prNormalize(v))))].slice(0,2);
+}
 function prSocialLinks(org){
  const sec=document.getElementById('pr-social');sec.hidden=false;const box=sec.querySelector('.pr-links');box.replaceChildren();
- if(!org){const p=document.createElement('p');p.className='pr-muted';p.textContent='Renseignez le nom public d’une organisation pour rechercher ses pages officielles sur Facebook, Instagram, YouTube, X, LinkedIn, TikTok et Threads.';box.appendChild(p);return;}
- const query='"'+org+'" (officiel OR official OR entreprise OR organisation)';
+ const organizations=Array.isArray(org)?org:org?[org]:[];
+ if(!organizations.length){const p=document.createElement('p');p.className='pr-muted';p.textContent='Si aucune organisation candidate n’est trouvée, indiquez son nom public pour rechercher ses pages officielles.';box.appendChild(p);return;}
  const links=[['Facebook','facebook.com'],['Instagram','instagram.com'],['YouTube','youtube.com'],['X / Twitter','x.com'],['LinkedIn (organisations)','linkedin.com/company'],['TikTok','tiktok.com'],['Threads','threads.net']];
- for(const [label,domain] of links){const a=document.createElement('a');a.textContent='Rechercher la page officielle · '+label+' ↗';a.href='https://www.google.com/search?q='+encodeURIComponent(query+' site:'+domain);a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a);}
+ for(const name of organizations){const heading=document.createElement('p');heading.className='pr-muted';heading.textContent='Recherches externes à ouvrir · '+name;box.appendChild(heading);const query='"'+name+'" (officiel OR official OR entreprise OR organisation)';for(const [label,domain] of links){const a=document.createElement('a');a.textContent='Page officielle · '+label+' ↗';a.href='https://www.google.com/search?q='+encodeURIComponent(query+' site:'+domain);a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a);}}
 }
 function prLinks(first,last,city){const section=document.getElementById('pr-professional');section.hidden=false;const box=section.querySelector('.pr-links');box.replaceChildren();const name='"'+first+' '+last+'"'+(city?' "'+city+'"':'');const g=(query)=>'https://www.google.com/search?q='+encodeURIComponent(query);for(const [label,url] of [['Profils professionnels publics (LinkedIn)',g(name+' site:linkedin.com/in/')],['Sources institutionnelles et organisations',g(name+' (site:gouv.fr OR site:edu OR site:ac.fr)')],['Articles, conférences et publications professionnelles',g(name+' (conférence OR publication OR entreprise)')]]){const a=document.createElement('a');a.textContent=label+' ↗';a.href=url;a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a);}}
 async function runPublicResearch(){
  const first=document.getElementById('pr-first').value.trim(),last=document.getElementById('pr-last').value.trim(),city=document.getElementById('pr-city').value.trim(),org=document.getElementById('pr-org').value.trim();
  if(S.session&&!S.session.endTime){toast('Recherche indisponible pendant une consultation.','warn');return;}
  if(!document.getElementById('pr-consent').checked){toast('Le consentement est nécessaire.','warn');return;}
- if(!prValidName(first)||!prValidName(last)||(city&&!prValidName(city))||!prValidOrg(org)){toast('Vérifiez le prénom, le nom et la ville professionnelle.','warn');return;}
- prController?.abort();prController=new AbortController();const controller=prController,generation=++prGeneration,signal=controller.signal;const btn=document.getElementById('pr-launch');btn.disabled=true;prClear();const summary=document.getElementById('pr-summary');summary.hidden=false;summary.textContent='Recherche de références publiques en cours…';prLinks(first,last,city);prSocialLinks(org);
- if(org)prSection('pr-social','Recherche…',[]);else prSection('pr-social','Organisation facultative',[]);
- for(const id of PR_IDS.slice(0,3))prSection(id,'Recherche…',[]);const timer=setTimeout(()=>controller.abort(),18000);
- try{const [registry,wiki,cross,books,social]=await Promise.allSettled([prRegistry(first,last,city,signal),prWiki(first,last,signal),prCrossref(first,last,signal),prOpenLibrary(first,last,signal),prSocialOrganization(org,signal)]);if(generation!==prGeneration)return;
- const counts=[];let errors=0;const section=(id,r,rows)=>{if(r.status==='rejected'){errors++;prSection(id,'Source indisponible',[]);counts.push(0);}else{prSection(id,rows.length+' résultat(s) à vérifier',rows);counts.push(rows.length);}};
- section('pr-registry',registry,registry.value||[]);section('pr-encyclopedia',wiki,wiki.value?.rows||[]);if(wiki.value?.partial)errors++;
- const pub=[...(cross.value||[]),...(books.value||[])];if(cross.status==='rejected'&&books.status==='rejected'){errors+=2;prSection('pr-publications','Sources indisponibles',[]);}else{if(cross.status==='rejected'||books.status==='rejected')errors++;prSection('pr-publications',pub.length+' résultat(s) à vérifier',pub);}counts.push(pub.length);
- if(org){section('pr-social',social,social.value||[]);prSocialLinks(org);}
- summary.textContent=counts.reduce((a,b)=>a+b,0)+' référence(s) potentielle(s). Aucun rapprochement d’identité automatique.'+(errors?' Certaines sources n’ont pas répondu.':'')+' Les liens complémentaires permettent d’élargir la recherche professionnelle.';
- }finally{clearTimeout(timer);if(generation===prGeneration){btn.disabled=false;prController=null;}}
+ if(!prValidName(first)||!prValidName(last)||(city&&!prValidName(city))||!prValidOrg(org)){toast('Vérifiez le prénom, le nom, la ville et l’organisation.','warn');return;}
+ prController?.abort();prController=new AbortController();const controller=prController,generation=++prGeneration,signal=controller.signal;const btn=document.getElementById('pr-launch');btn.disabled=true;prClear();
+ const summary=document.getElementById('pr-summary');summary.hidden=false;const progress=new Map(),groups=['pr-registry','pr-encyclopedia','pr-publications','pr-books','pr-hal','pr-datacite','pr-social'];
+ const current=()=>generation===prGeneration;const update=()=>{if(!current())return;const values=[...progress.values()];const count=values.reduce((n,x)=>n+x.count,0),failed=values.filter(x=>x.failed).length;summary.textContent=progress.size+'/'+groups.length+' rubriques traitées · '+count+' référence(s) potentielle(s).'+(failed?' '+failed+' rubrique(s) indisponible(s) ou partielle(s).':'')+' Aucun rapprochement d’identité automatique.'+(progress.size===groups.length?' Les recherches externes restent des liens à ouvrir.':' Les résultats apparaissent dès qu’ils arrivent.');};
+ for(const id of groups)prSection(id,'Recherche…',[]);prLinks(first,last,city);update();
+ function report(id,rows,failed=false,partial=false,status=null){if(!current())return;progress.set(id,{count:rows.length,failed:failed||partial});prSection(id,status||(failed?'Source indisponible':rows.length+' résultat(s) à vérifier'+(partial?' · partiel':'')),rows);update();}
+ const timer=setTimeout(()=>controller.abort(),22000);
+ const jobs=[];
+ const start=(id,promise)=>{const job=promise.then(rows=>{report(id,rows);return rows;}).catch(()=>{report(id,[],true);return [];});jobs.push(job);return job;};
+ const registry=start('pr-registry',prRegistry(first,last,city,signal));
+ jobs.push(prWiki(first,last,signal).then(v=>report('pr-encyclopedia',v.rows,false,v.partial)).catch(()=>report('pr-encyclopedia',[],true)));
+ start('pr-publications',prCrossref(first,last,signal));start('pr-books',prOpenLibrary(first,last,signal));start('pr-hal',prHAL(first,last,signal));start('pr-datacite',prDatacite(first,last,signal));
+ const social=(async()=>{const organizations=org?[org]:prCandidateOrganizations(await registry,first,last);if(!current())return;
+ if(!organizations.length){report('pr-social',[],false,false,'Aucune organisation candidate');prSocialLinks([]);return;}
+ prSocialLinks(organizations);
+ const outcomes=await Promise.allSettled(organizations.map(name=>prSocialOrganization(name,signal)));if(!current())return;
+ const rows=outcomes.flatMap(r=>r.status==='fulfilled'?r.value:[]),unique=[...new Map(rows.map(r=>[r.url,r])).values()];const errors=outcomes.filter(r=>r.status==='rejected').length;
+ report('pr-social',unique,errors===outcomes.length,errors>0&&errors<outcomes.length);prSocialLinks(organizations);
+ })();jobs.push(social);
+ try{await Promise.allSettled(jobs);}finally{clearTimeout(timer);if(current()){btn.disabled=false;prController=null;update();}}
 }
 
 /* ═══ SESSION ═══ */
