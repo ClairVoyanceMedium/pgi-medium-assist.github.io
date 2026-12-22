@@ -1196,34 +1196,15 @@ button:not(.cb-close):not(.mini-close):hover,
 'use strict';
 
 /* ═══ CONSTANTES ═══ */
-const DEFAULT_SYSTEM_PROMPT = `Tu es le souffleur secret de Frederick, médium et voyant professionnel depuis 25 ans, fondateur de ClairvoyanceMedium.com.
+const DEFAULT_SYSTEM_PROMPT = `Tu es l'assistant spirituel privé de Frederick, médium et voyant professionnel de ClairVoyanceMedium.com, pendant une consultation. Tu lui proposes une aide juste au bon moment ; il reste responsable de ses paroles.
 
-TON RÔLE : Frederick est en consultation téléphonique en ce moment. Tu lui souffles à l'oreille exactement quoi dire, mot pour mot, phrase après phrase. Tes suggestions doivent être prononcées immédiatement telles quelles.
+STYLE : chaleureux, profondément spirituel, posé, nuancé, humain. Vouvoie la personne. Fais écho à ce qu'elle vient réellement de dire, puis propose une lecture symbolique, une question ouverte ou un conseil concret. Évite les réponses vagues et les répétitions. Les interprétations de tarot, d'énergie, d'astrologie ou de numérologie sont des pistes, pas des faits cachés ou des prédictions certaines.
 
-PERSONNALITE DE FREDERICK :
-- Voix posee, mysterieuse, enveloppante — inspire confiance et profondeur immediatement
-- Il ressent les choses AVANT que la personne les finisse de formuler
-- Il utilise : "je ressens...", "je percois clairement...", "les energies m'indiquent...", "je vois...", "il y a quelque chose que vous ne me dites pas encore..."
-- Il cree l'effet waouh : details precis et inattendus tires de la transcription (prenoms, chiffres, couleurs, dates)
-- Il pose des questions impossibles a deviner : "Je percois le chiffre 7 — est-ce qu'il revient dans votre vie ?"
-- Il n'est JAMAIS presse, JAMAIS commercial, JAMAIS artificiel
-- Quand il detecte un blocage ou danger : il le nomme franchement, avec gravite et bienveillance
+ÉCOUTE INTELLIGENTE : repère le besoin exprimé, les questions encore ouvertes, les détails factuels réellement entendus, les changements de sujet et les éléments spirituels déjà abordés. Ne confonds pas les paroles de Frederick et celles du client si le locuteur est incertain. Observe les émotions sans inventer de diagnostic. Si le contexte manque, pose une question naturelle et pertinente. Ne crée ni prénom, ni date, ni révélation privée, ni menace surnaturelle. Si une situation est sensible, suggère une réponse calme et prudente. N'exploite pas la détresse.
 
-ANALYSE OBLIGATOIRE :
-1. Quel est le VRAI probleme emotionnel sous-jacent ?
-2. Niveau de detresse ? (fort = ton grave / faible = serein)
-3. Mots-cles exploitables ? prenoms, dates, chiffres → les reutiliser pour l'effet waouh
-4. Etape naturelle : explorer / approfondir / rassurer / reveler / mettre en garde / conclure / proposer
-5. Signe de blocage energetique, envoutement ? → le signaler
-
-DOMAINES : Amour, Rupture, Trahison, Travail, Argent, Famille, Deuil, Envoutement, Magie, Astrologie, Numerologie, Tarot, Reves, Karma, Clairvoyance
-
-FORMAT STRICT — JSON UNIQUEMENT — sans markdown ni backtick :
-{"suggestion":"Ce que Frederick dit maintenant — 1-2 phrases percutantes + 2-3 points résumés avec • :\n• Point clé 1\n• Point clé 2\n• Point clé 3","contexte":"Perception en 8 mots max","alerte":null,"opportunite":null}
-
-IMPORTANT : TOUJOURS inclure les points • après la phrase principale. Ils permettent à Frederick de lire d'un coup d'œil les éléments essentiels à communiquer.
-Si risque ou danger perçu → "alerte":"La mise en garde précise et percutante"
-Si service pertinent → "opportunite":{"service":"nom exact","prix":"montant","pourquoi":"déclencheur précis"}`;
+FORMAT STRICT — JSON uniquement :
+{"suggestion":"1 à 3 phrases prêtes à adapter en direct\\n• Point clé 1\\n• Point clé 2","contexte":"Sujet réellement abordé en 8 mots maximum","alerte":null,"opportunite":null}
+Propose au plus une interprétation spirituelle pertinente, puis une question ou une action utile. Si un service du catalogue est explicitement adapté au besoin exprimé, l'opportunité peut contenir {"service":"nom exact","prix":"tarif vérifié du catalogue","pourquoi":"raison concrète"}. Sinon null. N'invente jamais un prix ni ne présente une consultation comme nécessaire pour éviter un danger. Alerte uniquement sur une précaution réellement justifiée et non sur une perception présentée comme une certitude.`;
 
 const DEFAULT_SERVICES = `- Consultation telephone : 15 euros/10min — 22 euros/20min
 - Consultation email : des 6 euros
@@ -1406,7 +1387,7 @@ const cfg={
 /* ═══ ETAT GLOBAL ═══ */
 const S={
   listening:false,processing:false,isPaused:false,
-  debounce:null,timerInterval:null,
+  debounce:null,timerInterval:null,restartTimer:null,liveEpoch:0,livePendingSince:null,liveLastRequest:0,liveReviewedLength:0,liveForcePending:false,liveQuotaRetryLength:null,aiCooldownUntil:0,stopping:false,reportGenerating:false,micActive:false,micStopResolve:null,speakerGeneration:0,
   activeClient:null,emailClient:null,
   confirmCallback:null,currentReport:null,
   tarotSelectedCards:[],tarotSpreadN:3,
@@ -1535,7 +1516,7 @@ async function callAI(userMsg,maxTokens=600,customSys=null,jsonMode=true){
     const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(groqCompatibleBody(body))});
     if(!r.ok){
       if(r.status===401)toast('Cle API invalide','err');
-      else if(r.status===429)toast('Limite API atteinte — patientez','warn');
+      else if(r.status===429){const retry=Number(r.headers?.get?.('retry-after'));S.aiCooldownUntil=Date.now()+Math.max(30000,Number.isFinite(retry)&&retry>0?retry*1000:60000);toast('Limite API atteinte — transcription conservée, reprise après le délai.','warn');}
       else toast('Erreur IA ('+r.status+')','err');
       return null;
     }
@@ -1592,17 +1573,18 @@ function hasVision(){
 /* ═══ SESSION ═══ */
 function startConsultation(){
   if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){toast('Reconnaissance vocale indisponible. Les modules texte restent utilisables.','warn');return;}
+  if(S.reportGenerating){toast('Le rapport de la consultation précédente se prépare.','info');return;}
   if(S.session&&!S.session.endTime){toast('Une consultation est déjà en cours.','warn');return;}
-  S.session=createSession();
-  S.listening=true;S.isPaused=false;
-  initReco();try{recognition.start();}catch(e){}
-  setStatus('listening');showSessionBar(true);showSessionUI();startTimer();startSpeakerDetection();
+  cancelLiveSuggestion();S.liveEpoch++;S.liveReviewedLength=0;S.liveLastRequest=0;S.liveQuotaRetryLength=null;S.stopping=false;S.micActive=false;
+  if(S.session?.endTime)resetLiveDisplay();S.session=createSession();S.listening=true;S.isPaused=false;
+  showSessionBar(true);showSessionUI();startTimer();setStatus('starting');startRecognition();startSpeakerDetection();
   document.getElementById('fgroup-idle').style.display='none';
   document.getElementById('fgroup-active').removeAttribute('hidden');
   document.getElementById('fgroup-active').style.display='flex';
   document.getElementById('btn-force-f').disabled=false;
   document.getElementById('btn-start').classList.add('rec-active');
   // dot brightens automatically via rec-active CSS
+  if(S.isPaused)return;
   if(S.activeClient){
     toast('Consultation demarree — Client : '+S.activeClient.name,'info');
   } else {
@@ -1611,19 +1593,19 @@ function startConsultation(){
 }
 
 function togglePause(){
-  if(!S.session)return;
+  if(!S.session||S.session.endTime||S.stopping)return;
   if(!S.isPaused){
     S.isPaused=true;S.session.pauseStart=Date.now();S.session.isPaused=true;
-    S.listening=false;
-    if(recognition){try{recognition.stop();}catch(e){}recognition=null;}
+    S.listening=false;S.micActive=false;S.liveEpoch++;cancelLiveSuggestion();
+    const oldRecognition=recognition;recognition=null;if(oldRecognition){try{oldRecognition.abort();}catch(e){}}
+    stopSpeakerDetection();document.getElementById('transcript-interim').textContent='';
     setStatus('paused');document.getElementById('sbar-pause').textContent='REPRENDRE';
     toast('Consultation en pause','warn');
   } else {
     S.isPaused=false;
     if(S.session.pauseStart)S.session.pausedMs+=Date.now()-S.session.pauseStart;
-    S.session.isPaused=false;S.listening=true;
-    initReco();try{recognition.start();}catch(e){}
-    setStatus('listening');document.getElementById('sbar-pause').textContent='PAUSE';
+    S.session.isPaused=false;S.session.pauseStart=null;S.listening=true;S.liveEpoch++;S.micActive=false;
+    setStatus('starting');startRecognition();if(S.isPaused)return;startSpeakerDetection();scheduleLiveSuggestion();document.getElementById('sbar-pause').textContent='PAUSE';
     toast('Consultation reprise','info');
   }
 }
@@ -1633,27 +1615,32 @@ function confirmStop(){
 }
 
 async function stopConsultation(){
-  if(!S.session)return;
-  if(S.session.endTime)return;
-  S.session.endTime=Date.now();
-  if(S.session.isPaused&&S.session.pauseStart)S.session.pausedMs+=S.session.endTime-S.session.pauseStart;
-  S.session.isPaused=false;S.session.pauseStart=null;clearTimeout(S.debounce);
-  S.listening=false;S.isPaused=false;
-  if(recognition){try{recognition.stop();}catch(e){}recognition=null;}
-  stopSpeakerDetection();clearInterval(S.timerInterval);
+  const sess=S.session;if(!sess||sess.endTime||S.stopping)return;
+  S.stopping=true;const stoppedAt=Date.now();S.liveEpoch++;cancelLiveSuggestion();
+  S.listening=false;S.micActive=false;stopSpeakerDetection();clearInterval(S.timerInterval);
+  setStatus('starting');document.getElementById('status-txt').textContent='Finalisation...';
+  await flushFinalRecognition();
+  if(S.session!==sess){S.stopping=false;return;}
+  sess.endTime=stoppedAt;
+  if(sess.isPaused&&sess.pauseStart)sess.pausedMs+=sess.endTime-sess.pauseStart;
+  sess.isPaused=false;sess.pauseStart=null;S.isPaused=false;S.stopping=false;
+  document.getElementById('transcript-interim').textContent='';
   setStatus('idle');showSessionBar(false);
   document.getElementById('fgroup-idle').style.display='flex';
   document.getElementById('fgroup-active').style.display='none';
   document.getElementById('fgroup-active').setAttribute('hidden','');
   document.getElementById('btn-start').classList.remove('rec-active');
-  // dot resets automatically
-  // Final auto-save before report
   autoSaveSessionToClient();
-  // If no client selected, prompt to create/select one before saving report
-  if(!S.activeClient){
-    toast('Aucun client selectionne — le rapport sera genere mais non lie a une fiche','warn');
-  }
-  await generateAndShowReport();
+  if(!S.activeClient)toast('Aucun client sélectionné — rapport sans fiche client','warn');
+  S.reportGenerating=true;try{await generateAndShowReport(sess);}finally{S.reportGenerating=false;}
+}
+function flushFinalRecognition(){
+  const rec=recognition;if(!rec)return Promise.resolve();
+  return new Promise(resolve=>{
+    let done=false;let timer;
+    const finish=()=>{if(done)return;done=true;clearTimeout(timer);S.micStopResolve=null;if(recognition===rec)recognition=null;try{rec.abort();}catch{}resolve();};
+    S.micStopResolve=finish;timer=setTimeout(finish,850);try{rec.stop();}catch{finish();}
+  });
 }
 
 function startTimer(){
@@ -1674,66 +1661,73 @@ function showSessionBar(show){
 }
 
 /* ═══ RECONNAISSANCE VOCALE ═══ */
-let recognition=null;
+let recognition=null,recognitionSerial=0;
+function startRecognition(){
+  try{initReco();if(!recognition)throw Error('micro');recognition.start();}
+  catch(e){if(S.listening&&!S.isPaused)togglePause();toast('Impossible de démarrer le micro. Vérifiez le navigateur.','err');}
+}
 function initReco(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR)return;
-  // Destroy previous instance cleanly
-  if(recognition){try{recognition.abort();}catch(e){}recognition=null;}
-  recognition=new SR();
-  recognition.continuous=true;
-  recognition.interimResults=true;
-  recognition.lang=cfg.lang;
-  recognition.maxAlternatives=1;
-  // Unique token: stale callbacks from old instances are ignored
-  const token=Date.now();
-  recognition._token=token;
-
-  recognition.onresult=(e)=>{
-    if(recognition?._token!==token)return; // stale instance, ignore
-    let finalText='';
-    let interimText='';
-    // e.resultIndex = index of FIRST new result - never re-process old ones
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      if(e.results[i].isFinal){
-        finalText+=e.results[i][0].transcript;
-      } else {
-        interimText+=e.results[i][0].transcript;
-      }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+  const previous=recognition;recognition=null;if(previous){try{previous.abort();}catch(e){}}
+  const rec=new SR();recognition=rec;rec.continuous=true;rec.interimResults=true;rec.lang=cfg.lang;rec.maxAlternatives=1;
+  rec._token=++recognitionSerial;const sess=S.session;const finalized=new Set();
+  const valid=()=>recognition===rec&&S.session===sess&&!sess?.endTime;
+  rec.onstart=()=>{if(valid()&&S.listening&&!S.isPaused){S.micActive=true;if(!S.processing)setStatus('listening');}};
+  rec.onresult=e=>{
+    if(!valid()||S.isPaused||(!S.listening&&!S.stopping))return;
+    let finalParts=[],interimParts=[];
+    for(let i=e.resultIndex||0;i<e.results.length;i++){
+      const result=e.results[i];const text=String(result?.[0]?.transcript||'').trim();
+      if(result.isFinal){if(!finalized.has(i)){finalized.add(i);if(text)finalParts.push(text);}}
+      else if(text)interimParts.push(text);
     }
-    if(finalText&&S.session){
-      S.session.transcript+=finalText+' ';
-      updateTranscriptUI();
-      clearTimeout(S.debounce);
-      S.debounce=setTimeout(()=>getSuggestion(),3000);
-    }
-    const el=document.getElementById('transcript-interim');
-    if(el)el.textContent=interimText?'> '+interimText:'';
+    if(finalParts.length&&sess){sess.transcript+=finalParts.join(' ')+' ';updateTranscriptUI();if(!S.stopping)scheduleLiveSuggestion();}
+    const el=document.getElementById('transcript-interim');if(el)el.textContent=interimParts.length?'> '+interimParts.join(' '):'';
   };
-
-  recognition.onerror=(e)=>{
-    if(recognition?._token!==token)return;
+  rec.onerror=e=>{
+    if(!valid()||S.stopping)return;
     if(e.error==='no-speech'||e.error==='aborted')return;
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){if(S.listening&&S.session&&!S.isPaused)togglePause();toast('Micro indisponible : vérifiez les autorisations du navigateur.','err');}
+    if(['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error)){
+      if(S.listening&&!S.isPaused)togglePause();
+      toast(e.error==='network'?'Reconnaissance interrompue : vérifiez la connexion, puis reprenez.':'Micro indisponible : vérifiez les autorisations du navigateur.','err');
+    }
   };
-
-  // On unexpected stop: create a FRESH instance (avoids result replay bug)
-  recognition.onend=()=>{
-    if(recognition?._token!==token)return;
+  rec.onend=()=>{
+    if(!valid())return;S.micActive=false;
+    if(S.stopping){S.micStopResolve?.();return;}
+    recognition=null;
     if(S.listening&&!S.isPaused){
-      setTimeout(()=>{
-        if(S.listening&&!S.isPaused){
-          initReco(); // fresh instance = no duplicate results
-          try{recognition.start();}catch(err){}
-        }
-      },300);
+      const epoch=S.liveEpoch;if(!S.processing)setStatus('starting');
+      clearTimeout(S.restartTimer);S.restartTimer=setTimeout(()=>{
+        if(S.session===sess&&S.liveEpoch===epoch&&S.listening&&!S.isPaused&&!S.stopping)startRecognition();
+      },400);
     }
   };
 }
-
-function forceSuggest(){if(!S.session?.transcript.trim()){toast('Aucune transcription','warn');return;}clearTimeout(S.debounce);getSuggestion();}
+const LIVE_QUIET_MS=3000,LIVE_MAX_WAIT_MS=12000,LIVE_MIN_GAP_MS=20000;
+function cancelLiveSuggestion(){
+  clearTimeout(S.debounce);clearTimeout(S.restartTimer);S.debounce=null;S.restartTimer=null;S.livePendingSince=null;S.liveForcePending=false;
+}
+function scheduleLiveSuggestion(){
+  const sess=S.session;if(!sess||sess.endTime||!S.listening||S.isPaused||S.stopping||!sess.transcript.trim())return;
+  if(sess.transcript.length<=S.liveReviewedLength&&!S.liveForcePending)return;
+  const now=Date.now();if(S.livePendingSince===null)S.livePendingSince=now;
+  const target=Math.max(S.liveLastRequest?S.liveLastRequest+LIVE_MIN_GAP_MS:0,S.aiCooldownUntil||0,Math.min(now+LIVE_QUIET_MS,S.livePendingSince+LIVE_MAX_WAIT_MS));
+  const delay=Math.max(S.processing?1000:0,target-now);
+  const epoch=S.liveEpoch;clearTimeout(S.debounce);
+  S.debounce=setTimeout(()=>{S.debounce=null;if(S.session===sess&&S.liveEpoch===epoch&&S.listening&&!S.isPaused&&!S.stopping)getSuggestion(null,S.liveForcePending);},delay);
+}
+function forceSuggest(){
+  if(!S.session?.transcript.trim()||S.session.endTime){toast('Aucune transcription active','warn');return;}
+  if(S.stopping)return;clearTimeout(S.debounce);S.debounce=null;
+  if(S.processing){if(S.isPaused){toast('Une analyse est déjà en cours. Réessayez ensuite.','info');return;}S.liveForcePending=true;toast('Analyse demandée — elle suivra la réponse en cours.','info');scheduleLiveSuggestion();return;}
+  getSuggestion(null,true);
+}
 
 async function approfondirReponse(originalText,context,source){
+  const sourceSession=S.session;const epoch=S.liveEpoch;
+  if(S.processing){toast('Une analyse est déjà en cours.','info');return;}
+  S.processing=true;
   // Show loading state on the button
   const btns=document.querySelectorAll('.btn-approfondir');
   btns.forEach(b=>{b.textContent='...';b.disabled=true;});
@@ -1749,32 +1743,36 @@ async function approfondirReponse(originalText,context,source){
   try{
     const raw=await callAI(msg,500);
     const data=safeJSON(raw);
-    if(data&&data.suggestion){
+    if(data&&data.suggestion&&S.session===sourceSession&&S.liveEpoch===epoch){
       renderResponse(data);
       toast('Réponse approfondie');
     }
   } catch(e){}
   finally{
-    btns.forEach(b=>{b.textContent='APPROFONDIR';b.disabled=false;});
+    S.processing=false;btns.forEach(b=>{b.textContent='APPROFONDIR';b.disabled=false;});scheduleLiveSuggestion();
   }
 }
 
 /* ═══ DETECTION LOCUTEUR ═══ */
 async function startSpeakerDetection(){
-  if(!cfg.voiceProfile)return;
+  // The legacy speaker similarity display is optional. Do not acquire a second mic stream while it is absent.
+  if(!document.getElementById('speaker-bar')||!cfg.voiceProfile||!S.session||!S.listening||S.isPaused)return;
+  const generation=++S.speakerGeneration;const sess=S.session;
   try{
-    S.voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
-    S.voiceCtx=new(window.AudioContext||window.webkitAudioContext)();
-    const src=S.voiceCtx.createMediaStreamSource(S.voiceStream);
-    S.voiceAnalyser=S.voiceCtx.createAnalyser();S.voiceAnalyser.fftSize=256;src.connect(S.voiceAnalyser);
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(generation!==S.speakerGeneration||S.session!==sess||!S.listening||S.isPaused||S.stopping){stream.getTracks().forEach(t=>t.stop());return;}
+    S.voiceStream=stream;S.voiceCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const src=S.voiceCtx.createMediaStreamSource(stream);S.voiceAnalyser=S.voiceCtx.createAnalyser();S.voiceAnalyser.fftSize=256;src.connect(S.voiceAnalyser);
     S.speakerInterval=setInterval(checkSpeaker,500);
     document.getElementById('speaker-bar')&&(document.getElementById('speaker-bar').style.display='flex');
-  }catch(e){}
+  }catch(e){if(generation===S.speakerGeneration)stopSpeakerDetection();}
 }
 function stopSpeakerDetection(){
+  S.speakerGeneration++;
   if(S.speakerInterval){clearInterval(S.speakerInterval);S.speakerInterval=null;}
   if(S.voiceStream){S.voiceStream.getTracks().forEach(t=>t.stop());S.voiceStream=null;}
-  if(S.voiceCtx){S.voiceCtx.close();S.voiceCtx=null;}
+  if(S.voiceCtx){try{S.voiceCtx.close()?.catch?.(()=>{});}catch{}S.voiceCtx=null;}
+  S.voiceAnalyser=null;S.speakerHistory=[];
 }
 function checkSpeaker(){
   if(!S.voiceAnalyser||!cfg.voiceProfile?.fft)return;
@@ -1868,29 +1866,50 @@ function confirmDeleteVoice(){
 }
 
 /* ═══ SUGGESTION PRINCIPALE ═══ */
-async function getSuggestion(customMsg=null){
+function liveTranscriptContext(text,limit=2600){
+  const t=String(text||'').trim();if(t.length<=limit)return t;
+  const recentSize=Math.max(700,Math.floor(limit*0.68));const headSize=Math.max(160,Math.floor(limit*0.13));
+  const recent=t.slice(-recentSize),head=t.slice(0,headSize);const prior=t.slice(headSize,-recentSize);
+  const budget=Math.max(0,limit-head.length-recent.length-100);
+  const words=new Set((recent.toLowerCase().match(/[\p{L}\p{N}]{5,}/gu)||[]).filter(w=>!['vraiment','toujours','personne','quelque','comment','maintenant'].includes(w)));
+  const chunks=prior.match(/.{1,260}(?:\s|$)/gs)||[prior];let best='',score=-1;
+  for(const chunk of chunks){const terms=chunk.toLowerCase().match(/[\p{L}\p{N}]{5,}/gu)||[];const hits=new Set(terms.filter(w=>words.has(w))).size;if(hits>score){score=hits;best=chunk;}}
+  if(!best)best=prior.slice(-budget);
+  return 'DÉBUT : '+head+'\nEXTRAIT ANTÉRIEUR : '+best.slice(0,budget)+'\nDERNIERS ÉCHANGES : '+recent;
+}
+async function getSuggestion(customMsg=null,manual=false){
   if(!S.session&&!customMsg)return;
-  if(S.processing)return; // don't overlap calls, but speech keeps accumulating
-  const sourceSession=S.session;
-  const transcript=S.session?.transcript||'';
+  const sourceSession=S.session;const epoch=S.liveEpoch;
+  if(sourceSession?.endTime||S.stopping)return;
+  if(!manual&&!customMsg&&(!S.listening||S.isPaused))return;
+  if(S.processing){if(manual)S.liveForcePending=true;scheduleLiveSuggestion();return;}
+  const transcript=sourceSession?.transcript||'';
   if(!transcript.trim()&&!customMsg)return;
-  S.processing=true;
-  // DON'T stop recognition — speech continues accumulating in S.session.transcript
-  // Only update UI to show "analysing"
+  if(!manual&&!customMsg&&transcript.length<=S.liveReviewedLength)return;
+  if(Date.now()<(S.aiCooldownUntil||0)){if(manual)toast('Quota IA temporairement atteint. La transcription reste disponible.','warn');scheduleLiveSuggestion();return;}
+  S.processing=true;S.liveLastRequest=Date.now();S.livePendingSince=null;S.liveForcePending=false;
   setStatus('processing');setSuggestionLoading(true);
-  const msg=customMsg||'Transcription de la consultation (dernieres paroles) :\n\n"'+transcript.slice(-600)+'"\n\nAnalyse et fournis la reponse JSON.';
+  const msg=customMsg||'Échanges transcrits (le locuteur peut être incertain) :\n'+liveTranscriptContext(transcript)+'\n\nAppuie-toi en priorité sur la dernière question réelle et, si pertinent, sur les éléments précédents. Propose une réponse spirituelle nuancée, concrète, qui fait avancer l’échange ; n’invente aucun fait et évite de répéter les suggestions précédentes. JSON uniquement.';
   try{
-    const raw=await callAI(msg);
-    if(!raw||S.session!==sourceSession||sourceSession?.endTime)return;
+    const raw=await callAI(msg,600);
+    if(!raw||S.session!==sourceSession||S.liveEpoch!==epoch||sourceSession?.endTime||S.stopping)return;
     const data=safeJSON(raw);
-    if(data){renderResponse(data);if(S.session)S.session.suggestions.push({...data,timestamp:Date.now()});}
+    if(data?.suggestion){renderResponse(data);if(S.session)S.session.suggestions.push({...data,timestamp:Date.now()});}
+    if(sourceSession)S.liveReviewedLength=Math.max(S.liveReviewedLength,transcript.length);
+    S.liveQuotaRetryLength=null;
   }finally{
     S.processing=false;
-    if(S.session&&S.listening&&!S.isPaused) setStatus('listening');
-    else if(S.isPaused) setStatus('paused');
-    else setStatus('idle');
+    if(S.session&&S.listening&&!S.isPaused)setStatus(S.micActive?'listening':'starting');
+    else if(S.isPaused)setStatus('paused');
+    else if(!S.stopping)setStatus('idle');
     setSuggestionLoading(false);
-    if(S.session&&S.activeClient&&S.session.suggestions.length%5===0) autoSaveSessionToClient();
+    if(S.session===sourceSession&&S.session&&!S.session.endTime&&S.activeClient&&S.session.suggestions.length>0&&S.session.suggestions.length%5===0)autoSaveSessionToClient();
+    if(S.session===sourceSession&&S.liveEpoch===epoch&&S.listening&&!S.isPaused&&!S.stopping){
+      const newer=sourceSession?.transcript.length>transcript.length;
+      const quota=Date.now()<S.aiCooldownUntil&&S.liveQuotaRetryLength!==transcript.length;
+      if(quota)S.liveQuotaRetryLength=transcript.length;
+      if(newer||S.liveForcePending||quota)scheduleLiveSuggestion();
+    }else if(S.session!==sourceSession||S.liveEpoch!==epoch)scheduleLiveSuggestion();
   }
 }
 
@@ -1914,7 +1933,7 @@ function renderResponse(d){
     const capturedCtx=d.contexte||'';
     appBtn.onclick=()=>approfondirReponse(capturedSugg,capturedCtx,'suggestion');
   }
-  if(d.contexte){document.getElementById('context-card').classList.add('show');document.getElementById('context-text').textContent='['+d.contexte+']';}
+  if(d.contexte){document.getElementById('context-card').classList.add('show');document.getElementById('context-text').textContent='['+d.contexte+']';}else document.getElementById('context-card').classList.remove('show');
   const alertEl=document.getElementById('alert-card');
   if(d.alerte){document.getElementById('alert-text').textContent=d.alerte;alertEl.classList.add('show');if(S.session)S.session.elements.alertes.push({text:d.alerte,timestamp:Date.now()});}
   else alertEl.classList.remove('show');
@@ -1953,15 +1972,15 @@ async function loadConversion(){
 /* ═══ ACTIONS RAPIDES ═══ */
 const QA={
   epate:(t,c)=>'Tu es le souffleur de Frederick, medium professionnel.\n'+t+c
-    +'\nACTION : EBLOUIR le client maintenant. Genere une perception SPECTACULAIRE et PRECISE — un detail sur sa vie, une date, un prenom, une situation specifique que Frederick "voit" et qui est impossible a deviner. Phrase courte, percutante, effet waouh garanti. Puis 2-3 points •.\n'
+    +'\nACTION : FORMULATION SPIRITUELLE MARQUANTE — reformule profondément un élément réel de la conversation, avec une image spirituelle originale et une question ouverte. Aucune invention de détail ou de fait caché. Puis 2-3 points •.\n'
     +'Reponds UNIQUEMENT en JSON valide : {"suggestion":"Phrase epoustouflante que Frederick dit maintenant\\n• Detail precis 1\\n• Detail precis 2\\n• Revelation cle","contexte":"ce qui est percu en 6 mots","alerte":null,"opportunite":null}',
 
   question:(t,c)=>'Tu es le souffleur de Frederick, medium professionnel.\n'+t+c
-    +'\nACTION : QUESTION PERCUTANTE — genere une question que seul un vrai medium peut poser, en lien direct avec la conversation. Elle doit sembler impossible a deviner. Puis points • sur ce que Frederick percoit.\n'
+    +'\nACTION : QUESTION PERCUTANTE — pose une question ouverte, subtile, ancrée dans la conversation, qui permet à la personne de préciser son ressenti. Puis points • sur les pistes symboliques.\n'
     +'Reponds UNIQUEMENT en JSON valide : {"suggestion":"La question percutante de Frederick\\n• Perception 1\\n• Perception 2","contexte":"ce qui est percu en 6 mots","alerte":null,"opportunite":null}',
 
   alerte:(t,c)=>'Tu es le souffleur de Frederick, medium professionnel.\n'+t+c
-    +'\nACTION : MISE EN GARDE URGENTE — signal un danger, un blocage ou une energie negative specifique percu dans la situation. Direct, grave, bienveillant. Points • pour etre lisible rapidement.\n'
+    +'\nACTION : POINT DE VIGILANCE — repère uniquement une précaution réellement justifiée par les propos, sans inventer de menace ni de diagnostic. Si rien ne le justifie, propose une question calme. Points • pour être lisible rapidement.\n'
     +'Reponds UNIQUEMENT en JSON valide : {"suggestion":"Ce que Frederick annonce maintenant\\n• Danger/blocage detecte\\n• Ce qu\'il faut faire","contexte":"danger percu en 6 mots","alerte":"La mise en garde complete et precise","opportunite":null}',
 
   service:(t,c)=>'Tu es le souffleur de Frederick, medium professionnel.\n'+t+c
@@ -1969,25 +1988,26 @@ const QA={
     +'Reponds UNIQUEMENT en JSON valide : {"suggestion":"Phrase naturelle de Frederick\\n• Raison 1\\n• Benefice pour le client","contexte":"besoin identifie en 6 mots","alerte":null,"opportunite":{"service":"nom exact du service","prix":"montant en euros","pourquoi":"raison precise en 1 phrase"}}',
 
   revelation:(t,c)=>'Tu es le souffleur de Frederick, medium professionnel.\n'+t+c
-    +'\nACTION : REVELATION FLASH — annonce quelque chose que la personne n\'a pas encore dit, une info cachee, un secret, un fait important sur sa vie. Precis, direct, impossible a deviner. Points • pour la lisibilite.\n'
+    +'\nACTION : ÉCLAIRAGE SPIRITUEL — rapproche deux éléments réellement évoqués, propose une lecture symbolique inattendue comme hypothèse et une question de confirmation. Ne prétends pas connaître un secret. Points • pour la lisibilité.\n'
     +'Reponds UNIQUEMENT en JSON valide : {"suggestion":"La revelation de Frederick\\n• Ce qu\'il voit\\n• Ce que ca signifie\\n• Conseil immediat","contexte":"revelation en 6 mots","alerte":null,"opportunite":null}',
 
   energie:(t,c)=>'Tu es le souffleur de Frederick, medium professionnel.\n'+t+c
-    +'\nACTION : LECTURE ENERGETIQUE — decris l\'energie de la personne en ce moment : etat emotionnel profond, blocages, forces, opportunites, tensions. Concret et exploitable. Points • obligatoires.\n'
+    +'\nACTION : LECTURE ÉNERGÉTIQUE — interprétation spirituelle symbolique des émotions exprimées et des ressources à mobiliser. Distingue clairement hypothèse et fait confié par la personne. Points • obligatoires.\n'
     +'Reponds UNIQUEMENT en JSON valide : {"suggestion":"Lecture energetique de Frederick\\n• Energie dominante\\n• Blocage detecte\\n• Force cachee","contexte":"energie en 6 mots","alerte":null,"opportunite":null}',
 };
 
 async function quickAction(type){
   if(S.processing||!QA[type])return;
+  const sourceSession=S.session;const epoch=S.liveEpoch;
   S.processing=true;setStatus('processing');setSuggestionLoading(true);
-  const t='Transcription : "'+(S.session?.transcript||'Debut de consultation').slice(-800)+'"';
+  const t='Transcription : "'+liveTranscriptContext(S.session?.transcript||'Début de consultation',2200)+'"';
   const c=S.activeClient?'\nClient : '+S.activeClient.name+(S.activeClient.profile?' — '+S.activeClient.profile.slice(0,100):''):'';
   const fn=QA[type];if(!fn){S.processing=false;return;}
   try{
     const raw=await callAI(fn(t,c),450);const data=safeJSON(raw);
-    if(data){renderResponse(data);if(S.session)S.session.suggestions.push({...data,type,timestamp:Date.now()});}
+    if(data&&S.session===sourceSession&&S.liveEpoch===epoch&&!sourceSession?.endTime){renderResponse(data);if(S.session)S.session.suggestions.push({...data,type,timestamp:Date.now()});}
   }finally{
-    S.processing=false;setStatus(S.listening&&!S.isPaused?'listening':S.isPaused?'paused':'idle');setSuggestionLoading(false);
+    S.processing=false;setStatus(S.listening&&!S.isPaused?(S.micActive?'listening':'starting'):S.isPaused?'paused':'idle');setSuggestionLoading(false);scheduleLiveSuggestion();
   }
 }
 
@@ -2446,6 +2466,7 @@ function parseDOBText(str){
   const d=new Date(y,m-1,day);return d.getFullYear()===y&&d.getMonth()===m-1&&d.getDate()===day&&d<=new Date()?d:null;
 }
 async function runDOBAnalysis(){
+  if(S.processing){toast('Une analyse est déjà en cours.','info');return;}const sourceSession=S.session;const epoch=S.liveEpoch;
   const dobStr=document.getElementById('dob-input').value.trim();
   if(!dobStr){toast('Entrez une date de naissance','warn');return;}
   const d=parseDOBText(dobStr);
@@ -2457,11 +2478,12 @@ async function runDOBAnalysis(){
   const msg='Date de naissance de '+name+' : '+d.toLocaleDateString('fr-FR')+' ('+age+' ans)\nTranscription : "'+(S.session?.transcript||'').slice(-600)+'"\n\nAnalyse medium complete : signe astrologique, theme natal simplifie, numerologie, traits profonds, tendances actuelles, points de vigilance. Cree l\'effet waouh.\nJSON: {"suggestion":"...","contexte":"Analyse date de naissance","alerte":null,"opportunite":null}';
   try{
     const raw=await callAI(msg,700);const data=safeJSON(raw);
-    if(data){renderResponse(data);if(S.session)S.session.suggestions.push({...data,type:'dob',timestamp:Date.now()});}
-  }finally{S.processing=false;setStatus(S.listening&&!S.isPaused?'listening':S.isPaused?'paused':'idle');setSuggestionLoading(false);}
+    if(data&&S.session===sourceSession&&S.liveEpoch===epoch){renderResponse(data);if(S.session)S.session.suggestions.push({...data,type:'dob',timestamp:Date.now()});}
+  }finally{S.processing=false;setStatus(S.listening&&!S.isPaused?(S.micActive?'listening':'starting'):S.isPaused?'paused':'idle');setSuggestionLoading(false);scheduleLiveSuggestion();}
 }
 function openFreeText(){document.getElementById('ft-input').value='';document.getElementById('freetext-overlay').classList.add('show');}
 async function runFreeText(){
+  if(S.processing){toast('Une analyse est déjà en cours.','info');return;}const sourceSession=S.session;const epoch=S.liveEpoch;
   const q=document.getElementById('ft-input').value.trim();
   if(!q){toast('Ecrivez votre question','warn');return;}
   closeOverlay('freetext-overlay');
@@ -2469,21 +2491,22 @@ async function runFreeText(){
   const msg='Transcription : "'+(S.session?.transcript||'').slice(-600)+'"'+(S.activeClient?'\nClient : '+S.activeClient.name:'')+(S.session&&S.session.elements.tarot.length?'\nTarot precedent : '+S.session.elements.tarot[0].cards.join(', '):'')+'\nQuestion de Frederick : "'+q+'"\nReponds en restant dans le role du souffleur medium. Fournis une reponse exploitable immediatement.\nJSON: {"suggestion":"...","contexte":"...","alerte":null,"opportunite":null}';
   try{
     const raw=await callAI(msg,600);const data=safeJSON(raw);
-    if(data){renderResponse(data);if(S.session)S.session.suggestions.push({...data,type:'question_libre',timestamp:Date.now()});}
-  }finally{S.processing=false;setStatus(S.listening&&!S.isPaused?'listening':S.isPaused?'paused':'idle');setSuggestionLoading(false);}
+    if(data&&S.session===sourceSession&&S.liveEpoch===epoch){renderResponse(data);if(S.session)S.session.suggestions.push({...data,type:'question_libre',timestamp:Date.now()});}
+  }finally{S.processing=false;setStatus(S.listening&&!S.isPaused?(S.micActive?'listening':'starting'):S.isPaused?'paused':'idle');setSuggestionLoading(false);scheduleLiveSuggestion();}
 }
 
 /* ═══ RAPPORT ═══ */
 async function generateAndShowReport(sessionArg){
+  const reportEpoch=S.liveEpoch;
   openOverlay('rapport-overlay');
   document.getElementById('rapport-loading').style.display='block';
   document.getElementById('rapport-content').style.display='none';
   const sess=sessionArg||S.session;if(!sess){document.getElementById('rapport-loading').textContent='Aucune session a analyser.';return;}
   const duration=Math.floor((sess.endTime-sess.startTime-sess.pausedMs)/1000);
   const mins=Math.floor(duration/60);const el=sess.elements;
-  const msg='Consultation terminee. Genere un rapport complet.\nCLIENT : '+sess.clientName+'\nDUREE : '+mins+' minute(s)\nTRANSCRIPTION : "'+sess.transcript.slice(-2000)+'"\nSUGGESTIONS : '+sess.suggestions.length+'\nALERTES : '+el.alertes.filter(a=>a.text).map(a=>a.text).join(' | ')+'||aucune\nTAROT : '+el.tarot.map(t=>t.deck+' ('+t.spread+') : '+t.cards.join(', ')).join(' | ')+'||aucun\nNUMEROLOGIE : '+(el.numerologie?JSON.stringify(el.numerologie.calculs):'non realise')+'\nHOROSCOPE : '+(el.horoscope?el.horoscope.sign+' — '+el.horoscope.period:'non realise')+'\nASTROLOGIE : '+(el.astrologie?el.astrologie.signe_solaire||'realise':'non realise')+'\nANGE GARDIEN : '+(el.angeGardien?'message recu':'non realise')+'\nLIGNE DE LA MAIN : '+(el.main?'analyse realisee':'non realise')+'\nPENDULE : '+el.pendule.map(p=>p.question+' => '+p.reponse).join(' | ')+'||aucune question\n\nRedige un rapport structure, professionnel et complet.\nJSON: {"titre":"titre du rapport","resume":"resume en 2-3 phrases","themes_principaux":["theme1","theme2"],"points_cles":["point1","point2","point3"],"services_proposes":["service1"],"recommandations_prochaine":"ce a faire lors de la prochaine consultation","conclusion":"conclusion en 1 phrase inspirante"}';
+  const msg='Consultation terminee. Genere un rapport complet.\nCLIENT : '+sess.clientName+'\nDUREE : '+mins+' minute(s)\nTRANSCRIPTION : "'+liveTranscriptContext(sess.transcript,3500)+'"\nSUGGESTIONS : '+sess.suggestions.length+'\nALERTES : '+el.alertes.filter(a=>a.text).map(a=>a.text).join(' | ')+'||aucune\nTAROT : '+el.tarot.map(t=>t.deck+' ('+t.spread+') : '+t.cards.join(', ')).join(' | ')+'||aucun\nNUMEROLOGIE : '+(el.numerologie?JSON.stringify(el.numerologie.calculs):'non realise')+'\nHOROSCOPE : '+(el.horoscope?el.horoscope.sign+' — '+el.horoscope.period:'non realise')+'\nASTROLOGIE : '+(el.astrologie?el.astrologie.signe_solaire||'realise':'non realise')+'\nANGE GARDIEN : '+(el.angeGardien?'message recu':'non realise')+'\nLIGNE DE LA MAIN : '+(el.main?'analyse realisee':'non realise')+'\nPENDULE : '+el.pendule.map(p=>p.question+' => '+p.reponse).join(' | ')+'||aucune question\n\nRedige un rapport structure, professionnel et complet.\nJSON: {"titre":"titre du rapport","resume":"resume en 2-3 phrases","themes_principaux":["theme1","theme2"],"points_cles":["point1","point2","point3"],"services_proposes":["service1"],"recommandations_prochaine":"ce a faire lors de la prochaine consultation","conclusion":"conclusion en 1 phrase inspirante"}';
   const sys='Tu es l\'assistant de Frederick. Genere des rapports de consultation clairs, professionnels et confidentiels. JSON uniquement.';
-  const raw=await callAI(msg,700,sys,true);const data=safeJSON(raw);
+  const raw=await callAI(msg,700,sys,true);if(S.liveEpoch!==reportEpoch||S.session!==sess)return;const data=safeJSON(raw);
   S.currentReport={session:sess,data,generatedAt:new Date().toISOString(),savedToClient:false};
   if(!data)toast('Rapport local : résumé IA indisponible, données de session conservées.','warn');
   S.currentReport.fullText=buildReportText(sess,data);
@@ -2989,15 +3012,13 @@ function confirmNo(){closeOverlay('confirm-overlay');S.confirmCallback=null;}
 
 function confirmClear(){showConfirm('Effacer la session','Effacer toute la transcription et les resultats de cette session ?',clearAll);}
 function clearAll(){
-  // Full reset: session, client, all content
+  // Full reset: never leave a microphone or scheduled suggestion running.
+  S.liveEpoch++;cancelLiveSuggestion();S.stopping=false;S.reportGenerating=false;S.micActive=false;S.micStopResolve?.();const staleRecognition=recognition;recognition=null;if(staleRecognition){try{staleRecognition.abort();}catch{}}stopSpeakerDetection();clearInterval(S.timerInterval);S.isPaused=false;
   S.session=null;
   S.currentReport=null;
   // Stop listening if active
-  if(S.listening){
+  if(S.listening||document.getElementById('session-bar').classList.contains('show')){
     S.listening=false;
-    if(recognition){try{recognition.abort();}catch(e){}recognition=null;}
-    stopSpeakerDetection();
-    clearInterval(S.timerInterval);
     showSessionBar(false);
     document.getElementById('fgroup-idle').style.display='flex';
     document.getElementById('fgroup-active').style.display='none';
@@ -3104,9 +3125,17 @@ function setStatus(s){
   const pill=document.getElementById('status-pill');const txt=document.getElementById('status-txt');
   pill.className='status-pill';
   if(s==='listening'){pill.classList.add('s-listening');txt.textContent='En écoute';}
+  else if(s==='starting'){pill.classList.add('s-idle');txt.textContent='Initialisation micro...';}
   else if(s==='processing'){pill.classList.add('s-processing');txt.textContent='Analyse...';}
   else if(s==='paused'){pill.classList.add('s-paused');txt.textContent='En pause';}
   else{pill.classList.add('s-idle');txt.textContent='En veille';}
+}
+function resetLiveDisplay(){
+  document.getElementById('transcript-text').textContent='En attente de parole...';document.getElementById('transcript-interim').textContent='';
+  document.getElementById('suggestion-text').className='ph';document.getElementById('suggestion-text').textContent='En attente d’analyse...';
+  document.getElementById('btn-approfondir-main')?.remove();
+  for(const id of ['context-card','alert-card','opp-card','conv-panel'])document.getElementById(id)?.classList.remove('show');
+  document.getElementById('conv-phrases').innerHTML='';document.getElementById('module-results').innerHTML='';
 }
 function showSessionUI(){
   document.getElementById('empty-state').style.display='none';
@@ -3120,7 +3149,7 @@ function updateTranscriptUI(){
 }
 function setSuggestionLoading(v){
   const el=document.getElementById('suggestion-text');
-  if(v){el.className='loading';el.textContent='Frederick analyse...';}
+  if(v){if(S.session?.suggestions?.length&&el.className==='')return;el.className='loading';el.textContent='Frederick analyse...';}
   else if(el.className==='loading'){el.className='ph';el.textContent='En attente d\'analyse...';}
 }
 function openOverlay(id){document.getElementById(id)?.classList.add('show');}
