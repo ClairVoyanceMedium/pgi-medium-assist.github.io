@@ -679,7 +679,7 @@ button:not(.cb-close):not(.mini-close):hover,
       </div></div>
     <div class="fg" id="s-model-group"><div class="fl">Modele IA (changeable a tout moment)</div>
       <select id="s-model" class="fsel"></select>
-      <div class="fhint">Modeles marques GRATUIT = aucun cout. Pour 1h de consultation, utilisez un modele 128k context minimum.</div></div>
+      <div class="fhint">Les modèles gratuits restent soumis aux quotas du fournisseur. La clé est propre à ce navigateur.</div></div>
     <div class="fg" id="s-custom-group" style="display:none"><div class="fl">URL API personnalisee</div><input type="text" id="s-custom-url" class="fi" placeholder="https://..."></div>
     <div class="divider"></div>
     <div class="section-title">CLOUDFLARE WORKER (synchronisation multi-appareils)</div>
@@ -1040,7 +1040,7 @@ button:not(.cb-close):not(.mini-close):hover,
   <div class="drawer"><div class="drawer-handle"></div>
     <div class="dheader"><div class="drawer-title" style="color:var(--pink)">LECTURE DE LA MAIN</div><button class="dbtn-close" onclick="closeOverlay('mod-main')">FERMER ✕</button></div>
     <div id="main-vision-warning" style="display:none;background:rgba(255,136,0,0.08);border:1px solid rgba(255,136,0,0.2);border-radius:var(--r);padding:11px;font-size:12px;color:#ffaa66;line-height:1.6;margin-bottom:12px">
-      La lecture d'image necessite un modele avec vision. Utilisez GPT-4o, Claude 3 ou Gemini dans les parametres.</div>
+      La lecture d’image nécessite un modèle vision. Avec Groq, Qwen 3.8 27B est utilisé uniquement pour la photo, si disponible dans votre forfait.</div>
     <div class="fg"><div class="fl">Photo de la main du client</div>
       <input type="file" id="main-photo" accept="image/*" class="fi" style="padding:8px" onchange="previewMainPhoto()">
       <div id="main-photo-preview" style="display:none;margin-top:8px">
@@ -1313,6 +1313,7 @@ function ls(k,v){
   if(v!==undefined){try{localStorage.setItem(k,v);}catch(e){}return v;}
   try{return localStorage.getItem(k)||'';}catch{return '';}
 }
+function writeLocalVerified(k,v){try{localStorage.setItem(k,v);return localStorage.getItem(k)===v;}catch{return false;}}
 const GROQ_DEFAULT_MODEL='openai/gpt-oss-120b';
 const GROQ_RETIRED_MODELS=new Set(['llama-3.3-70b-versatile','llama-3.1-70b-versatile','llama-3.1-8b-instant','mixtral-8x7b-32768','gemma2-9b-it','llama3-70b-8192','llama3-8b-8192','llama-3.1-70b-specdec','llama-3.3-70b-specdec']);
 function isGroqKey(value){return /^gsk_\S+$/.test((value||'').trim());}
@@ -1384,7 +1385,7 @@ async function persistAISettings(provider,apiKey,model){
   aiSettings=value;return 'memory';
 }
 function toastAIStorage(status){
-  if(status==='durable')toast('Clé Groq enregistrée sur cet appareil.');
+  if(status==='durable')toast('Clé Groq enregistrée dans ce navigateur.');
   else if(status==='session')toast('Clé utilisable dans cet onglet pour cette session seulement.','warn');
   else toast('Clé utilisable jusqu’à la fermeture ou l’actualisation de cette page.','warn');
 }
@@ -1526,7 +1527,7 @@ function buildSysPrompt(){
 
 async function callAI(userMsg,maxTokens=600,customSys=null,jsonMode=true){
   if(requireAISetup())return null;
-  const sys=customSys||buildSysPrompt();
+  const sys=(customSys||buildSysPrompt())+'\nPrincipes de fiabilité : distinguer ce que le client a dit des interprétations symboliques. Ne pas inventer de fait personnel, de danger, de diagnostic ni promettre de résultat. L’assistant prépare des pistes, le praticien garde son jugement.';
   const body={model:cfg.model,max_tokens:maxTokens,temperature:0.72,
     messages:[{role:'system',content:sys},{role:'user',content:userMsg}]};
   if(jsonMode&&cfg.provider!=='anthropic')body.response_format={type:'json_object'};
@@ -1558,20 +1559,30 @@ async function callVisionAI(imageBase64,mimeType,promptText){
         {type:'text',text:promptText}
       ]}]};
   }
+  if(cfg.provider==='groq'){body.model='qwen/qwen3.8-27b';delete body.max_tokens;body.max_completion_tokens=1200;}
   try{
     const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(body)});
-    if(!r.ok){toast('Erreur vision IA','err');return null;}
+    if(!r.ok){toast(r.status===429?'Quota vision atteint — patientez':r.status===401?'Clé API invalide':'Vision IA indisponible ('+r.status+')','err');return null;}
     const data=await r.json();
     return data.choices?.[0]?.message?.content||data.content?.[0]?.text||null;
   }catch(e){toast('Connexion vision IA echouee','err');return null;}
 }
 
 function safeJSON(raw){
-  try{return JSON.parse(raw.replace(/```json|```/g,'').trim());}
-  catch(e){return null;}
+  if(typeof raw!=='string'||!raw.trim())return null;
+  try{
+    const d=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    if(!d||typeof d!=='object'||Array.isArray(d))throw Error('format');
+    for(const k of ['suggestion','contexte','alerte','interpretation','cle','analyse','mot_cle','horoscope','point_fort','point_vigilance','conseil','signe_solaire','ascendant_estime','message','nom_ange','symbole','reponse','explication','nuance','score_global','priorite','titre','resume','recommandations_prochaine','conclusion','pronostic'])if(d[k]!=null&&typeof d[k]!=='string')delete d[k];
+    for(const k of ['phrases','themes_principaux','points_cles','services_proposes','forces','defis'])if(d[k]!=null)d[k]=Array.isArray(d[k])?d[k].filter(x=>typeof x==='string'):[];
+    if(d.alertes!=null)d.alertes=Array.isArray(d.alertes)?d.alertes.filter(x=>x&&typeof x.type==='string'&&typeof x.texte==='string'):[];
+    if(d.opportunite!=null&&(!d.opportunite||typeof d.opportunite!=='object'||typeof d.opportunite.service!=='string'))d.opportunite=null;
+    return d;
+  }catch(e){toast('Réponse IA illisible. Réessayez sans perdre votre saisie.','warn');return null;}
 }
 function hasVision(){
   const m=cfg.model,p=cfg.provider;
+  if(p==='groq')return true;
   if(p==='openai')return m.includes('gpt-4o')||m.includes('gpt-4-turbo')||m.includes('vision');
   if(p==='anthropic')return m.includes('claude-3');
   if(p==='openrouter')return ['gpt-4o','claude-3','gemini','llava','vision'].some(v=>m.includes(v));
@@ -1580,6 +1591,8 @@ function hasVision(){
 
 /* ═══ SESSION ═══ */
 function startConsultation(){
+  if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){toast('Reconnaissance vocale indisponible. Les modules texte restent utilisables.','warn');return;}
+  if(S.session&&!S.session.endTime){toast('Une consultation est déjà en cours.','warn');return;}
   S.session=createSession();
   S.listening=true;S.isPaused=false;
   initReco();try{recognition.start();}catch(e){}
@@ -1621,7 +1634,10 @@ function confirmStop(){
 
 async function stopConsultation(){
   if(!S.session)return;
+  if(S.session.endTime)return;
   S.session.endTime=Date.now();
+  if(S.session.isPaused&&S.session.pauseStart)S.session.pausedMs+=S.session.endTime-S.session.pauseStart;
+  S.session.isPaused=false;S.session.pauseStart=null;clearTimeout(S.debounce);
   S.listening=false;S.isPaused=false;
   if(recognition){try{recognition.stop();}catch(e){}recognition=null;}
   stopSpeakerDetection();clearInterval(S.timerInterval);
@@ -1644,7 +1660,7 @@ function startTimer(){
   clearInterval(S.timerInterval);
   S.timerInterval=setInterval(()=>{
     if(!S.session)return;
-    const elapsed=Date.now()-S.session.startTime-S.session.pausedMs;
+    const elapsed=Math.max(0,(S.session.isPaused&&S.session.pauseStart?S.session.pauseStart:Date.now())-S.session.startTime-S.session.pausedMs);
     const s=Math.floor(elapsed/1000),m=Math.floor(s/60),h=Math.floor(m/60);
     const pad=n=>String(n).padStart(2,'0');
     document.getElementById('sbar-timer').textContent=h>0?pad(h)+':'+pad(m%60)+':'+pad(s%60):pad(m)+':'+pad(s%60);
@@ -1674,7 +1690,7 @@ function initReco(){
   recognition._token=token;
 
   recognition.onresult=(e)=>{
-    if(recognition._token!==token)return; // stale instance, ignore
+    if(recognition?._token!==token)return; // stale instance, ignore
     let finalText='';
     let interimText='';
     // e.resultIndex = index of FIRST new result - never re-process old ones
@@ -1696,14 +1712,14 @@ function initReco(){
   };
 
   recognition.onerror=(e)=>{
-    if(recognition._token!==token)return;
+    if(recognition?._token!==token)return;
     if(e.error==='no-speech'||e.error==='aborted')return;
-    if(e.error==='not-allowed'){toast('Accès micro refusé — vérifiez Chrome','err');}
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){if(S.listening&&S.session&&!S.isPaused)togglePause();toast('Micro indisponible : vérifiez les autorisations du navigateur.','err');}
   };
 
   // On unexpected stop: create a FRESH instance (avoids result replay bug)
   recognition.onend=()=>{
-    if(recognition._token!==token)return;
+    if(recognition?._token!==token)return;
     if(S.listening&&!S.isPaused){
       setTimeout(()=>{
         if(S.listening&&!S.isPaused){
@@ -1855,6 +1871,7 @@ function confirmDeleteVoice(){
 async function getSuggestion(customMsg=null){
   if(!S.session&&!customMsg)return;
   if(S.processing)return; // don't overlap calls, but speech keeps accumulating
+  const sourceSession=S.session;
   const transcript=S.session?.transcript||'';
   if(!transcript.trim()&&!customMsg)return;
   S.processing=true;
@@ -1864,7 +1881,7 @@ async function getSuggestion(customMsg=null){
   const msg=customMsg||'Transcription de la consultation (dernieres paroles) :\n\n"'+transcript.slice(-600)+'"\n\nAnalyse et fournis la reponse JSON.';
   try{
     const raw=await callAI(msg);
-    if(!raw)return;
+    if(!raw||S.session!==sourceSession||sourceSession?.endTime)return;
     const data=safeJSON(raw);
     if(data){renderResponse(data);if(S.session)S.session.suggestions.push({...data,timestamp:Date.now()});}
   }finally{
@@ -1878,10 +1895,10 @@ async function getSuggestion(customMsg=null){
 }
 
 function renderResponse(d){
-  if(d.suggestion){
+  if(typeof d.suggestion==='string'&&d.suggestion){
     const el=document.getElementById('suggestion-text');el.className='';
     // Render bullet points nicely
-    const formatted=d.suggestion
+    const formatted=escapeHtml(d.suggestion)
       .replace(/\n•/g,'<br><span style="color:var(--cyan);font-weight:700;margin-right:4px">•</span>')
       .replace(/\n/g,'<br>');
     el.innerHTML=formatted;
@@ -1918,11 +1935,11 @@ async function loadConversion(){
   const transcript=S.session?.transcript||'';
   const msg='Frederick est en appel. Contexte : "'+transcript.slice(-600)+'"\nService : '+svc+' ('+prix+')\nTiming : '+why+'\nGenere 3 phrases de conversion naturelles, non commerciales, style medium. Partir du probleme de la personne.\nJSON: {"phrases":["phrase 1","phrase 2","phrase 3"]}';
   const raw=await callAI(msg,400);const data=safeJSON(raw);
-  if(data?.phrases){
+  if(Array.isArray(data?.phrases)){
     const container=document.getElementById('conv-phrases');container.innerHTML='';
     data.phrases.forEach((p,i)=>{
       const div=document.createElement('div');div.className='conv-phrase';
-      div.innerHTML='<div class="conv-num">OPTION '+(i+1)+'</div><div>'+p+'</div>';
+      div.innerHTML='<div class="conv-num">OPTION '+(i+1)+'</div><div>'+escapeHtml(p)+'</div>';
       div.onclick=()=>{navigator.clipboard?.writeText(p).catch(()=>{});toast('Copié');};
       container.appendChild(div);
     });
@@ -1961,6 +1978,7 @@ const QA={
 };
 
 async function quickAction(type){
+  if(S.processing||!QA[type])return;
   S.processing=true;setStatus('processing');setSuggestionLoading(true);
   const t='Transcription : "'+(S.session?.transcript||'Debut de consultation').slice(-800)+'"';
   const c=S.activeClient?'\nClient : '+S.activeClient.name+(S.activeClient.profile?' — '+S.activeClient.profile.slice(0,100):''):'';
@@ -1977,8 +1995,8 @@ async function quickAction(type){
 function addModuleResult(cssClass,label,text,closeOverlayId){
   const container=document.getElementById('module-results');
   const div=document.createElement('div');div.className='mod-result-card mod-'+cssClass;
-  const formattedMod=text.replace(/\n•/g,'<br><span style="color:var(--gold);font-weight:700;margin-right:4px">•</span>').replace(/\n/g,'<br>');
-  div.innerHTML='<div class="mod-result-label">'+label+'</div><div class="mod-result-text">'+formattedMod+'</div><button class="mod-copy-btn" onclick="copyText(this)">COPIER</button>';
+  const formattedMod=escapeHtml(text).replace(/\n•/g,'<br><span style="color:var(--gold);font-weight:700;margin-right:4px">•</span>').replace(/\n/g,'<br>');
+  div.innerHTML='<div class="mod-result-label">'+escapeHtml(label)+'</div><div class="mod-result-text">'+formattedMod+'</div><button class="mod-copy-btn" onclick="copyText(this)">COPIER</button>';
   div.querySelector('.mod-copy-btn').dataset.text=text;
   container.appendChild(div);
   showSessionUI();
@@ -2001,7 +2019,7 @@ function copyText(btn){
   const text=btn.dataset.text||btn.parentElement.querySelector('.mod-result-text')?.textContent||'';
   navigator.clipboard?.writeText(text).catch(()=>{});toast('Copié');
 }
-function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escapeHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
 /* ═══ MODULE TAROT ═══ */
 function openModule(type){
@@ -2027,6 +2045,7 @@ function openModule(type){
     document.getElementById('compat-p1-dob').value='';document.getElementById('compat-p1-sign').textContent='';
     document.getElementById('compat-p2-name').value='';document.getElementById('compat-p2-dob').value='';
     document.getElementById('compat-p2-sign').textContent='';
+    document.getElementById('compat-p1-sign-sel').value='';document.getElementById('compat-p2-sign-sel').value='';
   }
   if(map[type])openOverlay(map[type]);
 }
@@ -2098,13 +2117,13 @@ function calcLifePath(dobStr){
 }
 function calcExpression(fullName){
   const p={a:1,b:2,c:3,d:4,e:5,f:6,g:7,h:8,i:9,j:1,k:2,l:3,m:4,n:5,o:6,p:7,q:8,r:9,s:1,t:2,u:3,v:4,w:5,x:6,y:7,z:8};
-  let sum=fullName.toLowerCase().replace(/[^a-z]/g,'').split('').reduce((a,c)=>a+(p[c]||0),0);
+  let sum=fullName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').split('').reduce((a,c)=>a+(p[c]||0),0);
   while(sum>9&&sum!==11&&sum!==22&&sum!==33)sum=String(sum).split('').reduce((a,b)=>a+parseInt(b),0);
   return sum;
 }
 function calcIntimate(fullName){
   const v={a:1,e:5,i:9,o:6,u:3,y:7};
-  let sum=fullName.toLowerCase().replace(/[^aeiouy]/g,'').split('').reduce((a,c)=>a+(v[c]||0),0);
+  let sum=fullName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^aeiouy]/g,'').split('').reduce((a,c)=>a+(v[c]||0),0);
   while(sum>9&&sum!==11&&sum!==22&&sum!==33)sum=String(sum).split('').reduce((a,b)=>a+parseInt(b),0);
   return sum;
 }
@@ -2258,7 +2277,7 @@ async function runHoroscope(){
 /* ═══ MODULE ASTROLOGIE ═══ */
 async function runAstrologie(){
   const dob=document.getElementById('astro-dob').value.trim();
-  if(!dob){toast('Entrez une date de naissance','warn');return;}
+  if(!parseDOBText(dob)){toast('Entrez une date de naissance valide','warn');return;}
   const time=document.getElementById('astro-time').value.trim();
   const place=document.getElementById('astro-place').value.trim();
   const focus=document.getElementById('astro-focus').value;
@@ -2308,12 +2327,13 @@ async function runLigneDeLaMain(){
   const file=document.getElementById('main-photo').files[0];
   const focus=document.getElementById('main-focus').value;
   if(!file){toast('Choisissez une photo de la main','warn');return;}
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>3500000){toast('Choisissez une image JPG, PNG ou WebP de moins de 3,5 Mo.','warn');return;}
   const btn=document.querySelector('#mod-main .btn-primary');btn.textContent='ANALYSE EN COURS...';btn.disabled=true;
   const reader=new FileReader();
   reader.onload=async e=>{
     const b64=e.target.result.split(',')[1];const mimeType=file.type||'image/jpeg';
     const t=S.session?.transcript||'';const c=S.activeClient;
-    const prompt='Analyse cette photo de la main en tant que medium et chiromancien professionnel.\nFocus : '+focus+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-400)+'"\n\nLecture de la main detaillee, professionnelle et exploitable en direct. Inclus : lignes principales (vie, coeur, tete, destin), monts, doigts, signaux energetiques percus. Relier au contexte. Ton : medium experimente, precis, confiant.';
+    const prompt='Analyse cette photo de la main en tant que medium et chiromancien professionnel.\nFocus : '+focus+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-400)+'"\n\nLecture de la main detaillee, professionnelle et exploitable en direct. Inclus : lignes principales (vie, coeur, tete, destin), monts, doigts, signaux energetiques percus. Relier au contexte. Ton : medium experimente, precis, confiant. Décris uniquement les éléments visibles, sépare la lecture symbolique des faits, ne donne aucun diagnostic de santé ni prédiction de durée de vie.';
     const result=await callVisionAI(b64,mimeType,prompt);
     if(result){
       if(S.session)S.session.elements.main={focus,reading:result,timestamp:Date.now()};
@@ -2322,6 +2342,7 @@ async function runLigneDeLaMain(){
     }
     btn.textContent='ANALYSER LA MAIN';btn.disabled=false;
   };
+  reader.onerror=()=>{btn.textContent='ANALYSER LA MAIN';btn.disabled=false;toast('Lecture du fichier impossible','err');};
   reader.readAsDataURL(file);
 }
 
@@ -2335,18 +2356,18 @@ async function runPendule(){
   const msg='Question au pendule : "'+question+'"'+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-400)+'"\nReponse contextuelle et non generique. JSON: {"reponse":"OUI","confiance":85,"explication":"explication en 2-3 phrases","nuance":"nuance si applicable"}\nReponse : "OUI", "NON", ou "INCERTAIN".';
   const raw=await callAI(msg,350,null,true);const data=safeJSON(raw);
   if(data?.reponse){
-    const rep=data.reponse.toUpperCase();
+    const rep=['OUI','NON','INCERTAIN'].includes(data.reponse.toUpperCase())?data.reponse.toUpperCase():'INCERTAIN';
     const cls=rep==='OUI'?'pendule-yes':rep==='NON'?'pendule-no':'pendule-maybe';
-    document.getElementById('pendule-answer-display').innerHTML='<div class="pendule-answer '+cls+'">'+rep+'</div>'+(data.confiance?'<div style="text-align:center;font-size:11px;color:var(--text3)">Confiance : '+data.confiance+'%</div>':'');
+    document.getElementById('pendule-answer-display').innerHTML='<div class="pendule-answer '+cls+'">'+escapeHtml(rep)+'</div>'+(data.confiance?'<div style="text-align:center;font-size:11px;color:var(--text3)">Confiance : '+escapeHtml(data.confiance)+'%</div>':'');
     line.style.animation='pendule-idle 1.8s ease-in-out infinite';
-    document.getElementById('pendule-explanation').innerHTML=data.explication+(data.nuance?'<br><br><em style="color:var(--yellow)">'+data.nuance+'</em>':'');
+    document.getElementById('pendule-explanation').innerHTML=escapeHtml(data.explication)+(data.nuance?'<br><br><em style="color:var(--yellow)">'+escapeHtml(data.nuance)+'</em>':'');
     document.getElementById('pendule-result').style.display='block';
     if(S.session)S.session.elements.pendule.push({question,reponse:rep,confiance:data.confiance,explication:data.explication,nuance:data.nuance,timestamp:Date.now()});
     addModuleResult('pendule','PENDULE — "'+question+'"','REPONSE : '+rep+(data.confiance?' (confiance '+data.confiance+'%)':'')+'\n\n'+data.explication+(data.nuance?'\n\nNUANCE : '+data.nuance:''),null);
     toast('Reponse du pendule : '+rep);
     autoSaveSessionToClient();
   }
-  btn.textContent='CONSULTER LE PENDULE';btn.disabled=false;
+  line.style.animation='pendule-idle 1.8s ease-in-out infinite';btn.textContent='CONSULTER LE PENDULE';btn.disabled=false;
 }
 
 /* ═══ MODULE ALERTES ═══ */
@@ -2363,9 +2384,9 @@ async function runAlertes(){
   const raw=await callAI(msg,700,null,true);const data=safeJSON(raw);
   if(data?.alertes){
     const colors={vigilance:'var(--red)',incoherence:'var(--orange)',approfondir:'var(--yellow)',sensible:'var(--pink)',rappel:'var(--cyan)',recommandation:'var(--green)'};
-    let html=data.alertes.map(a=>'<div style="margin-bottom:10px;padding:8px 12px;border-left:3px solid '+(colors[a.type]||'var(--text3)')+';background:rgba(255,255,255,0.02);border-radius:0 6px 6px 0"><div style="font-size:8px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:'+(colors[a.type]||'var(--text3)')+';margin-bottom:3px">'+a.type+'</div><div style="font-size:13px;line-height:1.5">'+a.texte+'</div></div>').join('');
-    if(data.score_global)html+='<div style="margin-top:10px;padding:8px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:12px;color:var(--text2)">BILAN : '+data.score_global+'</div>';
-    if(data.priorite)html+='<div style="margin-top:6px;padding:8px;background:rgba(255,68,0,0.05);border-radius:8px;font-size:12px;color:var(--red)">PRIORITE : '+data.priorite+'</div>';
+    let html=data.alertes.map(a=>'<div style="margin-bottom:10px;padding:8px 12px;border-left:3px solid '+(colors[a.type]||'var(--text3)')+';background:rgba(255,255,255,0.02);border-radius:0 6px 6px 0"><div style="font-size:8px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:'+(colors[a.type]||'var(--text3)')+';margin-bottom:3px">'+escapeHtml(a.type)+'</div><div style="font-size:13px;line-height:1.5">'+escapeHtml(a.texte)+'</div></div>').join('');
+    if(data.score_global)html+='<div style="margin-top:10px;padding:8px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:12px;color:var(--text2)">BILAN : '+escapeHtml(data.score_global)+'</div>';
+    if(data.priorite)html+='<div style="margin-top:6px;padding:8px;background:rgba(255,68,0,0.05);border-radius:8px;font-size:12px;color:var(--red)">PRIORITE : '+escapeHtml(data.priorite)+'</div>';
     document.getElementById('alertes-content').innerHTML=html;
     document.getElementById('alertes-result').style.display='block';
     if(S.session)S.session.elements.alertes.push({type:'analyse_globale',data,timestamp:Date.now()});
@@ -2392,10 +2413,11 @@ function formatDOBInput(el){
 function parseDOBText(str){
   const c=str.trim();
   const m1=c.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
-  if(m1)return new Date(parseInt(m1[3]),parseInt(m1[2])-1,parseInt(m1[1]));
   const m2=c.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
-  if(m2)return new Date(parseInt(m2[1]),parseInt(m2[2])-1,parseInt(m2[3]));
-  return null;
+  if(!m1&&!m2)return null;
+  const y=Number(m1?m1[3]:m2[1]),m=Number(m1?m1[2]:m2[2]),day=Number(m1?m1[1]:m2[3]);
+  if(y<1900||y>new Date().getFullYear()||m<1||m>12||day<1||day>31)return null;
+  const d=new Date(y,m-1,day);return d.getFullYear()===y&&d.getMonth()===m-1&&d.getDate()===day&&d<=new Date()?d:null;
 }
 async function runDOBAnalysis(){
   const dobStr=document.getElementById('dob-input').value.trim();
@@ -2405,7 +2427,7 @@ async function runDOBAnalysis(){
   closeOverlay('dob-overlay');
   S.processing=true;setStatus('processing');setSuggestionLoading(true);
   const name=document.getElementById('dob-name').value||'le client';
-  const age=new Date().getFullYear()-d.getFullYear();
+  const now=new Date();const age=now.getFullYear()-d.getFullYear()-(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate())?1:0);
   const msg='Date de naissance de '+name+' : '+d.toLocaleDateString('fr-FR')+' ('+age+' ans)\nTranscription : "'+(S.session?.transcript||'').slice(-600)+'"\n\nAnalyse medium complete : signe astrologique, theme natal simplifie, numerologie, traits profonds, tendances actuelles, points de vigilance. Cree l\'effet waouh.\nJSON: {"suggestion":"...","contexte":"Analyse date de naissance","alerte":null,"opportunite":null}';
   try{
     const raw=await callAI(msg,700);const data=safeJSON(raw);
@@ -2436,7 +2458,8 @@ async function generateAndShowReport(sessionArg){
   const msg='Consultation terminee. Genere un rapport complet.\nCLIENT : '+sess.clientName+'\nDUREE : '+mins+' minute(s)\nTRANSCRIPTION : "'+sess.transcript.slice(-2000)+'"\nSUGGESTIONS : '+sess.suggestions.length+'\nALERTES : '+el.alertes.filter(a=>a.text).map(a=>a.text).join(' | ')+'||aucune\nTAROT : '+el.tarot.map(t=>t.deck+' ('+t.spread+') : '+t.cards.join(', ')).join(' | ')+'||aucun\nNUMEROLOGIE : '+(el.numerologie?JSON.stringify(el.numerologie.calculs):'non realise')+'\nHOROSCOPE : '+(el.horoscope?el.horoscope.sign+' — '+el.horoscope.period:'non realise')+'\nASTROLOGIE : '+(el.astrologie?el.astrologie.signe_solaire||'realise':'non realise')+'\nANGE GARDIEN : '+(el.angeGardien?'message recu':'non realise')+'\nLIGNE DE LA MAIN : '+(el.main?'analyse realisee':'non realise')+'\nPENDULE : '+el.pendule.map(p=>p.question+' => '+p.reponse).join(' | ')+'||aucune question\n\nRedige un rapport structure, professionnel et complet.\nJSON: {"titre":"titre du rapport","resume":"resume en 2-3 phrases","themes_principaux":["theme1","theme2"],"points_cles":["point1","point2","point3"],"services_proposes":["service1"],"recommandations_prochaine":"ce a faire lors de la prochaine consultation","conclusion":"conclusion en 1 phrase inspirante"}';
   const sys='Tu es l\'assistant de Frederick. Genere des rapports de consultation clairs, professionnels et confidentiels. JSON uniquement.';
   const raw=await callAI(msg,700,sys,true);const data=safeJSON(raw);
-  S.currentReport={session:sess,data,generatedAt:new Date().toISOString()};
+  S.currentReport={session:sess,data,generatedAt:new Date().toISOString(),savedToClient:false};
+  if(!data)toast('Rapport local : résumé IA indisponible, données de session conservées.','warn');
   S.currentReport.fullText=buildReportText(sess,data);
   document.getElementById('rapport-display').innerHTML=formatReportHTML(sess,data,el);
   document.getElementById('rapport-title').textContent=(data?.titre||'RAPPORT DE CONSULTATION');
@@ -2447,6 +2470,7 @@ async function generateAndShowReport(sessionArg){
   autoSaveReport();
 }
 
+function reportAlertTexts(el){return (el.alertes||[]).flatMap(a=>a.text?[a.text]:(a.data?.alertes||[]).map(x=>x.texte).filter(Boolean));}
 function buildReportText(sess,data){
   const el=sess.elements;
   const date=new Date(sess.startTime).toLocaleDateString('fr-FR');
@@ -2463,7 +2487,8 @@ function buildReportText(sess,data){
   if(el.angeGardien)txt+='MESSAGE DE L\'ANGE GARDIEN\n'+(el.angeGardien.nom_ange?'Ange : '+el.angeGardien.nom_ange+'\n':'')+el.angeGardien.message+'\n\n';
   if(el.main)txt+='LIGNE DE LA MAIN\n'+el.main.reading+'\n\n';
   if(el.pendule.length){txt+='PENDULE\n';el.pendule.forEach(p=>{txt+='Q: '+p.question+'\nR: '+p.reponse+(p.confiance?' ('+p.confiance+'%)':'')+'\n'+p.explication+'\n';});txt+='\n';}
-  if(el.alertes.filter(a=>a.text).length){txt+='ALERTES\n';el.alertes.filter(a=>a.text).forEach(a=>txt+='• '+a.text+'\n');txt+='\n';}
+  if(el.compatibilite){const c=el.compatibilite;txt+='COMPATIBILITE AMOUREUSE\n'+(c.p1?.name||'')+' & '+(c.p2?.name||'')+'\n'+(c.analyse||'')+'\n'+(c.conseil||'')+'\n\n';}
+  if(reportAlertTexts(el).length){txt+='ALERTES\n'+reportAlertTexts(el).map(a=>'• '+a).join('\n')+'\n\n';}
   if(data?.services_proposes?.length)txt+='SERVICES PROPOSES\n'+data.services_proposes.map(s=>'• '+s).join('\n')+'\n\n';
   if(data?.recommandations_prochaine)txt+='PROCHAINE CONSULTATION\n'+data.recommandations_prochaine+'\n\n';
   if(data?.conclusion)txt+='CONCLUSION\n'+data.conclusion+'\n\n';
@@ -2475,7 +2500,7 @@ function formatReportHTML(sess,data,el){
   const date=new Date(sess.startTime).toLocaleDateString('fr-FR');
   const duration=Math.floor((sess.endTime-sess.startTime-sess.pausedMs)/60000);
   const sec=(t,col,content)=>content?'<div class="report-section"><div class="report-section-title" style="background:rgba('+col+',0.1);color:rgb('+col+')">'+t+'</div><div class="report-body">'+escapeHtml(content)+'</div></div>':'';
-  let h='<div style="font-size:10px;color:var(--text3);margin-bottom:12px;letter-spacing:1px">'+date+' — '+duration+' MIN — '+sess.clientName+'</div>';
+  let h='<div style="font-size:10px;color:var(--text3);margin-bottom:12px;letter-spacing:1px">'+date+' — '+duration+' MIN — '+escapeHtml(sess.clientName)+'</div>';
   if(data?.resume)h+=sec('RESUME','0,255,204',data.resume);
   if(data?.themes_principaux?.length)h+=sec('THEMES','255,208,0',data.themes_principaux.map(t=>'• '+t).join('\n'));
   if(data?.points_cles?.length)h+=sec('POINTS CLES','57,255,20',data.points_cles.map(p=>'• '+p).join('\n'));
@@ -2492,6 +2517,7 @@ function formatReportHTML(sess,data,el){
     +(cp.defis&&cp.defis.length?'\nDefis : '+cp.defis.join(', '):'')
     +(cp.conseil?'\nConseil : '+cp.conseil:''));}
   if(el.pendule.length)h+=sec('PENDULE','0,255,204',el.pendule.map(p=>'Q: '+p.question+'\nR: '+p.reponse+'\n'+p.explication).join('\n\n'));
+  if(reportAlertTexts(el).length)h+=sec('ALERTES','255,68,0',reportAlertTexts(el).map(a=>'• '+a).join('\n'));
   if(data?.services_proposes?.length)h+=sec('SERVICES PROPOSES','255,136,0',data.services_proposes.map(s=>'• '+s).join('\n'));
   if(data?.recommandations_prochaine)h+=sec('PROCHAINE CONSULTATION','0,207,255',data.recommandations_prochaine);
   if(data?.conclusion)h+=sec('CONCLUSION','57,255,20',data.conclusion);
@@ -2512,7 +2538,11 @@ function downloadReport(){
 }
 async function saveReportToClient(){
   if(!S.activeClient||!S.currentReport){toast('Aucun client sélectionné','warn');return;}
-  const sess=S.session||S.currentReport.session;const el=sess?.elements||{};
+  const report=S.currentReport;const sess=report.session;
+  if(!sess||report.readOnly||report.savedToClient||report.saving){toast('Ce rapport est déjà enregistré ou archivé.','info');return;}
+  const target=S.activeClient;
+  if(sess.clientId&&sess.clientId!==target.id){toast('Ce rapport appartient à un autre client. Ouvrez sa fiche.','warn');return;}
+  report.saving=true;const el=sess.elements||{};
   const payload={
     summary:S.currentReport.data?.resume||'',
     keyPoints:S.currentReport.data?.points_cles||[],
@@ -2535,31 +2565,27 @@ async function saveReportToClient(){
     duration:sess?.endTime&&sess?.startTime?Math.floor((sess.endTime-sess.startTime-sess.pausedMs)/60000):0
   };
   // Save locally always
-  const lc=JSON.parse(ls('ma_client_'+S.activeClient.id)||'{}');
-  const newConsult={...payload,date:new Date().toISOString(),cid:'c_'+Date.now()};
-  lc.consultations=[newConsult,...(lc.consultations||[])];
-  delete lc.activeSession; // Clear active session after saving
-  ls('ma_client_'+S.activeClient.id,JSON.stringify(lc));
-  S.activeClient.consultations=[newConsult,...(S.activeClient.consultations||[])];
-  // Also save to Worker
-  const r=await workerRequest('POST','/clients/'+S.activeClient.id+'/consultations',payload);
-  if(r) toast('Rapport sauvegardé dans la fiche client');
-  else toast('Rapport sauvegarde localement');
-  // Update in-memory client with new consultation
-  const updatedLC=JSON.parse(ls('ma_client_'+S.activeClient.id)||'{}');
-  if(updatedLC.consultations){
-    S.activeClient.consultations=updatedLC.consultations;
-    S.activeClient.emailConsultations=updatedLC.emailConsultations||[];
-  }
-  renderConsultHistory();
-  closeOverlay('rapport-overlay');
-  toast('Consultation sauvegardée dans la fiche — historique mis à jour');
+  try{
+    const key='ma_client_'+target.id;const stored=JSON.parse(ls(key)||'{}');
+    const lc={...target,...stored,id:target.id};const sid=sess.id||report.generatedAt;
+    if((lc.consultations||[]).some(c=>c.sessionId===sid)){report.savedToClient=true;toast('Rapport déjà enregistré.','info');return;}
+    const newConsult={...payload,date:new Date().toISOString(),cid:'c_'+Date.now(),sessionId:sid};
+    lc.consultations=[newConsult,...(lc.consultations||[])];delete lc.activeSession;
+    const local=writeLocalVerified(key,JSON.stringify(lc));
+    const r=await workerRequest('POST','/clients/'+encodeURIComponent(target.id)+'/consultations',{...payload,sessionId:sid});
+    if(!local&&!r){toast('Rapport non sauvegardé : téléchargez-le avant de fermer.','err');return;}
+    report.savedToClient=true;Object.assign(target,lc);if(S.activeClient?.id===target.id)renderConsultHistory();
+    document.getElementById('btn-save-rapport').style.display='none';
+    closeOverlay('rapport-overlay');toast(r?'Rapport synchronisé dans la fiche client':'Rapport enregistré sur ce navigateur uniquement',r?'ok':'info');
+  }finally{report.saving=false;}
 }
 function autoSaveReport(){
   if(!S.currentReport)return;
   const reports=JSON.parse(ls('ma_reports')||'[]');
-  reports.unshift({id:'r_'+Date.now(),clientId:S.currentReport.session?.clientId,clientName:S.currentReport.session?.clientName,date:new Date().toISOString(),resume:S.currentReport.data?.resume||'',fullText:S.currentReport.fullText});
-  ls('ma_reports',JSON.stringify(reports.slice(0,100)));
+  const sessionId=S.currentReport.session?.id;const prior=reports.find(r=>sessionId&&r.sessionId===sessionId);
+  const entry={id:prior?.id||'r_'+Date.now(),sessionId,clientId:S.currentReport.session?.clientId,clientName:S.currentReport.session?.clientName,date:new Date().toISOString(),resume:S.currentReport.data?.resume||'',fullText:S.currentReport.fullText};
+  const next=[entry,...reports.filter(r=>r.id!==entry.id)];
+  if(!writeLocalVerified('ma_reports',JSON.stringify(next)))toast('Historique local indisponible : téléchargez votre rapport.','warn');
 }
 
 /* ═══ HISTORIQUE RAPPORTS ═══ */
@@ -2584,26 +2610,21 @@ function filterRapports(){
 }
 async function viewSavedReport(id){
   const reports=JSON.parse(ls('ma_reports')||'[]');const r=reports.find(x=>x.id===id);if(!r)return;
-  S.currentReport={fullText:r.fullText,session:{clientId:r.clientId,clientName:r.clientName,startTime:new Date(r.date).getTime(),endTime:0,pausedMs:0,elements:{tarot:[],numerologie:null,horoscope:null,astrologie:null,angeGardien:null,main:null,pendule:[],alertes:[],compatibilite:null}}};
-  // Charger automatiquement le client pour la consultation en cours
-  if(r.clientId && !S.activeClient){
-    const lc=ls('ma_client_'+r.clientId);
-    if(lc){S.activeClient=JSON.parse(lc);updateClientBanner();toast('Client charge : '+S.activeClient.name,'info');}
-  }
+  S.currentReport={fullText:r.fullText,readOnly:true,session:{clientId:r.clientId,clientName:r.clientName,startTime:new Date(r.date).getTime(),endTime:0,pausedMs:0,elements:{tarot:[],numerologie:null,horoscope:null,astrologie:null,angeGardien:null,main:null,pendule:[],alertes:[],compatibilite:null}}};
   closeOverlay('rapports-overlay');
   document.getElementById('rapport-loading').style.display='none';
   document.getElementById('rapport-display').innerHTML='<pre style="font-size:12px;line-height:1.7;color:var(--text2);white-space:pre-wrap">'+escapeHtml(r.fullText||'')+'</pre>';
   document.getElementById('rapport-title').textContent='RAPPORT — '+r.clientName;
   document.getElementById('rapport-content').style.display='block';
-  document.getElementById('btn-save-rapport').style.display=S.activeClient?'block':'none';
-  document.getElementById('rapport-no-client').style.display=S.activeClient?'none':'block';
+  document.getElementById('btn-save-rapport').style.display='none';
+  document.getElementById('rapport-no-client').style.display='none';
   openOverlay('rapport-overlay');
 }
 
 /* ═══ EMAIL ═══ */
 function openEmailOverlay(){
   const saved=ls('ma_email_directives');if(saved)document.getElementById('email-directives').value=saved;
-  document.getElementById('email-question').value='';document.getElementById('email-response-section').style.display='none';
+  S._lastEmailResponse=null;document.getElementById('email-question').value='';document.getElementById('email-response-section').style.display='none';
   updateEmailClientDisplay();openOverlay('email-overlay');
 }
 function saveEmailDirectives(){
@@ -2628,14 +2649,14 @@ function filterEmailClients(){
   container.innerHTML='';
   filtered.forEach(c=>{
     const d=document.createElement('div');d.className='client-item';
-    d.innerHTML='<div class="ci-avatar">CLT</div><div class="ci-info"><div class="ci-name">'+escapeHtml(c.name||'')+'</div><div class="ci-detail">'+escapeHtml(c.phone||'')+(c.birthdate?' &bull; '+c.birthdate:'')+'</div></div>';
+    d.innerHTML='<div class="ci-avatar">CLT</div><div class="ci-info"><div class="ci-name">'+escapeHtml(c.name||'')+'</div><div class="ci-detail">'+escapeHtml(c.phone||'')+(c.birthdate?' &bull; '+escapeHtml(c.birthdate):'')+'</div></div>';
     d.addEventListener('click',function(){selectEmailClient(c.id);});
     container.appendChild(d);
   });
 }
 async function selectEmailClient(id){
   const lc=ls('ma_client_'+id);
-  S.emailClient=lc?JSON.parse(lc):allClients.find(c=>c.id===id);
+  S.emailClient=await workerRequest('GET','/clients/'+encodeURIComponent(id))||(lc?JSON.parse(lc):allClients.find(c=>c.id===id));
   closeOverlay('email-client-overlay');updateEmailClientDisplay();
 }
 
@@ -2661,7 +2682,8 @@ async function generateEmailResponse(){
     const data=await r.json();const text=data.choices?.[0]?.message?.content||'';
     document.getElementById('email-response-text').textContent=text;
     document.getElementById('email-response-section').style.display='block';
-    S._lastEmailResponse={question,response:text,clientId:c?.id,clientName:c?.name,date:new Date().toISOString()};
+    if(!text.trim()){toast('Réponse IA vide, réessayez.','warn');document.getElementById('email-response-section').style.display='none';btn.textContent='GENERER LA REPONSE';btn.disabled=false;return;}
+    S._lastEmailResponse={id:'email_'+Date.now(),question,response:text,clientId:c?.id,clientName:c?.name,date:new Date().toISOString()};
     // Add APPROFONDIR button for email too
     let appBtnEmail=document.getElementById('btn-approfondir-email');
     if(!appBtnEmail){
@@ -2676,11 +2698,11 @@ async function generateEmailResponse(){
       const sys='Tu es Frederick, médium et guide spirituel. Approfondis cette réponse email en la rendant plus riche spirituellement, avec plus de perceptions précises et de guidance. Garde le même ton mais développe davantage. Réponse complète prete à envoyer, pas de JSON.'+(directives?'\nDirectives : '+directives:'');
       try{
         const r=await fetch(getApiEndpoint(),{method:'POST',headers:buildHeaders(),body:JSON.stringify(groqCompatibleBody({model:cfg.model,max_tokens:700,temperature:0.7,messages:[{role:'system',content:sys},{role:'user',content:'Question initiale : '+capturedQ+'\n\nMa réponse précédente : '+capturedR+'\n\nRécris une version approfondie, plus riche et plus précise.'}]}))});
+        if(!r.ok){toast('Approfondissement indisponible ('+r.status+')','warn');return;}
         const d=await r.json();const t2=d.choices?.[0]?.message?.content||'';
-        document.getElementById('email-response-text').textContent=t2;
-        S._lastEmailResponse.response=t2;
-      }catch(e){}
-      appBtnEmail.textContent='APPROFONDIR';appBtnEmail.disabled=false;
+        if(t2.trim()&&S._lastEmailResponse?.question===capturedQ){document.getElementById('email-response-text').textContent=t2;S._lastEmailResponse.response=t2;}
+      }catch(e){toast('Approfondissement indisponible','warn');}
+      finally{appBtnEmail.textContent='APPROFONDIR';appBtnEmail.disabled=false;}
     };
     document.getElementById('email-response-section').scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(e){toast('Connexion IA echouee','err');}
@@ -2691,14 +2713,18 @@ function copyEmailResponse(){navigator.clipboard?.writeText(document.getElementB
 
 async function saveEmailConsultation(){
   const email=S._lastEmailResponse;if(!email){toast('Aucune reponse a sauvegarder','warn');return;}
-  const payload={summary:email.question.slice(0,100),question:email.question,response:email.response,date:email.date};
-  if(email.clientId){
-    const lc=JSON.parse(ls('ma_client_'+email.clientId)||'{}');
-    lc.emailConsultations=[{...payload,cid:'ec_'+Date.now()},...(lc.emailConsultations||[])];
-    ls('ma_client_'+email.clientId,JSON.stringify(lc));
-    await workerRequest('POST','/clients/'+email.clientId+'/emailConsultations',payload);
-    toast('Consultation email sauvegardée');
-  } else toast('Selectionnez un client pour sauvegarder','warn');
+  if(email.saved||email.saving){toast('Cette réponse est déjà enregistrée.','info');return;}
+  if(!email.clientId){toast('Sélectionnez un client avant de générer la réponse','warn');return;}
+  email.saving=true;try{
+    const payload={summary:email.question.slice(0,100),question:email.question,response:email.response,date:email.date};
+    const key='ma_client_'+email.clientId;const lc={...(S.emailClient?.id===email.clientId?S.emailClient:{}),...JSON.parse(ls(key)||'{}')};
+    if((lc.emailConsultations||[]).some(c=>c.cid===email.id)){email.saved=true;return;}
+    lc.emailConsultations=[{...payload,cid:email.id},...(lc.emailConsultations||[])];
+    const local=writeLocalVerified(key,JSON.stringify(lc));
+    const remote=await workerRequest('POST','/clients/'+encodeURIComponent(email.clientId)+'/emailConsultations',payload);
+    if(local||remote){email.saved=true;if(S.emailClient?.id===email.clientId)Object.assign(S.emailClient,lc);if(S.activeClient?.id===email.clientId)Object.assign(S.activeClient,lc);toast(remote?'Consultation email synchronisée':'Consultation email enregistrée sur ce navigateur uniquement');}
+    else toast('Email non sauvegardé : copiez la réponse avant de quitter.','err');
+  }finally{email.saving=false;}
 }
 
 /* ═══ CLIENTS ═══ */
@@ -2721,7 +2747,7 @@ function renderClientList(){
   filtered.forEach(c=>{
     const d=document.createElement('div');
     d.className='client-item'+(S.activeClient?.id===c.id?' active-cl':'');
-    d.innerHTML='<div class="ci-avatar">CLT</div><div class="ci-info"><div class="ci-name">'+escapeHtml(c.name||'')+'</div><div class="ci-detail">'+escapeHtml(c.phone||'')+(c.birthdate?' &bull; '+c.birthdate:'')+'</div></div><div class="ci-badge">'+(c.consultations?.length||0)+' CONSUL.</div>';
+    d.innerHTML='<div class="ci-avatar">CLT</div><div class="ci-info"><div class="ci-name">'+escapeHtml(c.name||'')+'</div><div class="ci-detail">'+escapeHtml(c.phone||'')+(c.birthdate?' &bull; '+escapeHtml(c.birthdate):'')+'</div></div><div class="ci-badge">'+(c.consultations?.length||0)+' CONSUL.</div>';
     d.addEventListener('click',function(){selectClient(c.id);});
     container.appendChild(d);
   });
@@ -2740,13 +2766,14 @@ function filterClients(){
   filtered.forEach(c=>{
     const d=document.createElement('div');
     d.className='client-item'+(S.activeClient?.id===c.id?' active-cl':'');
-    d.innerHTML='<div class="ci-avatar">CLT</div><div class="ci-info"><div class="ci-name">'+escapeHtml(c.name||'')+'</div><div class="ci-detail">'+escapeHtml(c.phone||'')+(c.birthdate?' &bull; '+c.birthdate:'')+(c.sign?' &bull; '+c.sign:'')+'</div></div><div class="ci-badge">'+(c.consultations?.length||0)+'C</div>';
+    d.innerHTML='<div class="ci-avatar">CLT</div><div class="ci-info"><div class="ci-name">'+escapeHtml(c.name||'')+'</div><div class="ci-detail">'+escapeHtml(c.phone||'')+(c.birthdate?' &bull; '+escapeHtml(c.birthdate):'')+(c.sign?' &bull; '+escapeHtml(c.sign):'')+'</div></div><div class="ci-badge">'+(c.consultations?.length||0)+'C</div>';
     d.addEventListener('click',function(){selectClient(c.id);});
     container.appendChild(d);
   });
 }
 
 async function selectClient(id){
+  if(S.session&&!S.session.endTime&&S.session.clientId&&S.session.clientId!==id){toast('Terminez la consultation actuelle avant de changer de client.','warn');return;}
   let client=null;
   const remote=await workerRequest('GET','/clients/'+id);
   if(remote)client=remote;
@@ -2755,7 +2782,7 @@ async function selectClient(id){
   S.activeClient=client;updateClientBanner();closeOverlay('client-overlay');
   const nbConsult=client.consultations?.length||0;
   const nbEmail=client.emailConsultations?.length||0;
-  if(S.session){
+  if(S.session&&!S.session.endTime){
     S.session.clientId=client.id;
     S.session.clientName=client.name;
     document.getElementById('sbar-client').textContent=client.name;
@@ -2768,7 +2795,7 @@ async function selectClient(id){
   }
   renderClientList();
 }
-function deselectClient(){S.activeClient=null;document.getElementById('client-banner').classList.remove('show');}
+function deselectClient(){if(S.session&&!S.session.endTime&&S.session.clientId){toast('Terminez la consultation actuelle avant de retirer le client.','warn');return;}S.activeClient=null;document.getElementById('client-banner').classList.remove('show');}
 function updateClientBanner(){
   if(!S.activeClient)return;const c=S.activeClient;
   document.getElementById('cb-name-txt').textContent=c.name;
@@ -2777,6 +2804,7 @@ function updateClientBanner(){
 }
 
 async function createClient(){
+  if(S.session&&!S.session.endTime&&S.session.clientId){toast('Terminez la consultation actuelle avant de créer une autre fiche.','warn');return;}
   const name=document.getElementById('nc-name').value.trim();
   if(!name){toast('Prenom requis','warn');return;}
   const payload={name,phone:document.getElementById('nc-phone').value.trim(),birthdate:document.getElementById('nc-dob').value.trim(),sign:document.getElementById('nc-sign').value.trim(),profile:document.getElementById('nc-profile').value.trim()};
@@ -2785,9 +2813,9 @@ async function createClient(){
     const id='c_'+Date.now();client={...payload,id,createdAt:new Date().toISOString(),consultations:[],emailConsultations:[]};
     const index=JSON.parse(ls('ma_clients_index')||'[]');
     index.unshift({id,name:client.name,phone:client.phone,birthdate:client.birthdate,createdAt:client.createdAt});
-    ls('ma_clients_index',JSON.stringify(index));ls('ma_client_'+id,JSON.stringify(client));allClients=index;
+    if(!writeLocalVerified('ma_client_'+id,JSON.stringify(client))||!writeLocalVerified('ma_clients_index',JSON.stringify(index))){toast('Fiche non enregistrée : stockage du navigateur indisponible.','err');return;}allClients=index;
   } else allClients.unshift({id:client.id,name:client.name,phone:client.phone,birthdate:client.birthdate,createdAt:client.createdAt});
-  S.activeClient=client;updateClientBanner();closeOverlay('client-overlay');toast('Client cree : '+name);
+  S.activeClient=client;if(S.session&&!S.session.endTime&&!S.session.clientId){S.session.clientId=client.id;S.session.clientName=client.name;document.getElementById('sbar-client').textContent=client.name;}updateClientBanner();closeOverlay('client-overlay');toast('Client cree : '+name);
   document.getElementById('nc-name').value='';document.getElementById('nc-phone').value='';document.getElementById('nc-dob').value='';document.getElementById('nc-sign').value='';document.getElementById('nc-profile').value='';
 }
 
@@ -2843,11 +2871,11 @@ function renderConsultHistory(){
     if(el.compatibilite) modules.push('Compatibilité amoureuse');
     if(el.alertes&&el.alertes.filter(a=>a.text).length) modules.push('Alertes');
     if(modules.length){
-      html+='<div style="margin-top:5px;font-size:9px;color:var(--teal);font-weight:700">'+modules.join(' · ')+'</div>';
+      html+='<div style="margin-top:5px;font-size:9px;color:var(--teal);font-weight:700">'+escapeHtml(modules.join(' · '))+'</div>';
     }
     // Services discussed
     if(c.servicesDiscussed&&c.servicesDiscussed.length){
-      html+='<div style="margin-top:3px;font-size:9px;color:var(--yellow)">Services : '+c.servicesDiscussed.join(', ')+'</div>';
+      html+='<div style="margin-top:3px;font-size:9px;color:var(--yellow)">Services : '+escapeHtml(c.servicesDiscussed.join(', '))+'</div>';
     }
     // Recommendations
     if(c.notes){
@@ -2861,7 +2889,7 @@ function renderConsultHistory(){
       viewBtn.addEventListener('click',function(ev){
         ev.stopPropagation();
         // Show full report in rapport overlay
-        S.currentReport={fullText:c.fullText,session:{clientName:S.activeClient.name,startTime:new Date(c.date).getTime(),endTime:0,pausedMs:0,elements:el||{}}};
+        S.currentReport={fullText:c.fullText,readOnly:true,session:{clientName:S.activeClient.name,startTime:new Date(c.date).getTime(),endTime:0,pausedMs:0,elements:el||{}}};
         document.getElementById('rapport-loading').style.display='none';
         document.getElementById('rapport-display').innerHTML='<pre style="font-size:11px;line-height:1.7;color:var(--text2);white-space:pre-wrap">'+escapeHtml(c.fullText||'')+'</pre>';
         document.getElementById('rapport-title').textContent='RAPPORT — '+S.activeClient.name+' — '+date;
@@ -2881,28 +2909,32 @@ function renderConsultHistory(){
 
 async function saveClientInfo(){
   if(!S.activeClient)return;
-  const updates={name:document.getElementById('cf-name').value.trim(),phone:document.getElementById('cf-phone').value.trim(),birthdate:document.getElementById('cf-dob').value.trim(),sign:document.getElementById('cf-sign').value.trim()};
-  Object.assign(S.activeClient,updates);updateClientBanner();
-  await workerRequest('PUT','/clients/'+S.activeClient.id,S.activeClient);
-  ls('ma_client_'+S.activeClient.id,JSON.stringify(S.activeClient));
-  const index=JSON.parse(ls('ma_clients_index')||'[]');const idx=index.findIndex(c=>c.id===S.activeClient.id);
-  if(idx>=0){index[idx]={...index[idx],...updates};ls('ma_clients_index',JSON.stringify(index));allClients=index;}
-  toast('Infos sauvegardées');
+  const target=S.activeClient;const updates={name:document.getElementById('cf-name').value.trim(),phone:document.getElementById('cf-phone').value.trim(),birthdate:document.getElementById('cf-dob').value.trim(),sign:document.getElementById('cf-sign').value.trim()};
+  if(!updates.name||(updates.birthdate&&!parseDOBText(updates.birthdate))){toast('Vérifiez le prénom et la date de naissance.','warn');return;}
+  const next={...target,...updates};const local=writeLocalVerified('ma_client_'+target.id,JSON.stringify(next));
+  const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),next);
+  if(!local&&!remote){toast('Infos non sauvegardées : gardez le formulaire ouvert.','err');return;}
+  Object.assign(target,updates);if(S.activeClient?.id===target.id)updateClientBanner();
+  const index=JSON.parse(ls('ma_clients_index')||'[]');const idx=index.findIndex(c=>c.id===target.id);
+  if(idx>=0){index[idx]={...index[idx],...updates};writeLocalVerified('ma_clients_index',JSON.stringify(index));allClients=index;}
+  toast(remote?'Infos synchronisées':'Infos enregistrées sur ce navigateur uniquement');
 }
 async function saveClientNotes(){
   if(!S.activeClient)return;
-  S.activeClient.profile=document.getElementById('cf-profile').value.trim();
-  S.activeClient.notes=document.getElementById('cf-notes').value.trim();
-  await workerRequest('PUT','/clients/'+S.activeClient.id,S.activeClient);
-  ls('ma_client_'+S.activeClient.id,JSON.stringify(S.activeClient));toast('Notes sauvegardées');
+  const target=S.activeClient;const next={...target,profile:document.getElementById('cf-profile').value.trim(),notes:document.getElementById('cf-notes').value.trim()};
+  const local=writeLocalVerified('ma_client_'+target.id,JSON.stringify(next));const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),next);
+  if(!local&&!remote){toast('Notes non sauvegardées : gardez le formulaire ouvert.','err');return;}
+  Object.assign(target,next);toast(remote?'Notes synchronisées':'Notes enregistrées sur ce navigateur uniquement');
 }
 function confirmDeleteClient(){showConfirm('Supprimer ce client','Supprimer definitivement '+S.activeClient?.name+' et tout son historique ?',deleteClient);}
 async function deleteClient(){
   if(!S.activeClient)return;
-  await workerRequest('DELETE','/clients/'+S.activeClient.id);
-  allClients=allClients.filter(c=>c.id!==S.activeClient.id);
-  ls('ma_clients_index',JSON.stringify(allClients));ls('ma_client_'+S.activeClient.id,'');
-  deselectClient();closeOverlay('clientfile-overlay');toast('Client supprimé');
+  const id=S.activeClient.id;
+  if(S.session&&!S.session.endTime&&S.session.clientId===id){toast('Terminez la consultation avant de supprimer la fiche.','warn');return;}
+  if(cfg.workerUrl&&!await workerRequest('DELETE','/clients/'+encodeURIComponent(id))){toast('Suppression non confirmée par Cloudflare. Aucune suppression locale.','err');return;}
+  const next=allClients.filter(c=>c.id!==id);
+  if(!writeLocalVerified('ma_clients_index',JSON.stringify(next))||!writeLocalVerified('ma_client_'+id,'')){toast('Suppression locale incomplète. Vérifiez le stockage.','warn');return;}
+  allClients=next;if(S.activeClient?.id===id)deselectClient();closeOverlay('clientfile-overlay');toast('Client supprimé');
 }
 function showCFTab(t){
   ['info','notes','hist'].forEach(tab=>{
@@ -3161,9 +3193,9 @@ function filterBilanClients(){
     const div = document.createElement('div');
     div.style.cssText = 'background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 12px;margin-bottom:7px;display:flex;align-items:center;gap:8px';
     div.innerHTML = '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escapeHtml(c.name||'') + '</div>'
-      + '<div style="font-size:9px;color:var(--text2);margin-top:1px">' + escapeHtml(c.phone||'') + (c.birthdate ? ' &bull; ' + c.birthdate : '') + '</div></div>'
-      + '<button data-id="' + c.id + '" data-name="' + escapeHtml(c.name||'') + '" data-action="rename" style="padding:4px 9px;border-radius:6px;border:none;cursor:pointer;font-family:Inter,sans-serif;font-size:9px;font-weight:700;background:rgba(204,68,255,0.12);color:var(--purple)">RENOMMER</button>'
-      + '<button data-id="' + c.id + '" data-name="' + escapeHtml(c.name||'') + '" data-action="delete" style="padding:4px 9px;border-radius:6px;border:none;cursor:pointer;font-family:Inter,sans-serif;font-size:9px;font-weight:700;background:rgba(255,68,0,0.1);color:var(--red)">SUPPRIMER</button>';
+      + '<div style="font-size:9px;color:var(--text2);margin-top:1px">' + escapeHtml(c.phone||'') + (c.birthdate ? ' &bull; ' + escapeHtml(c.birthdate) : '') + '</div></div>'
+      + '<button data-id="' + escapeHtml(c.id) + '" data-name="' + escapeHtml(c.name||'') + '" data-action="rename" style="padding:4px 9px;border-radius:6px;border:none;cursor:pointer;font-family:Inter,sans-serif;font-size:9px;font-weight:700;background:rgba(204,68,255,0.12);color:var(--purple)">RENOMMER</button>'
+      + '<button data-id="' + escapeHtml(c.id) + '" data-name="' + escapeHtml(c.name||'') + '" data-action="delete" style="padding:4px 9px;border-radius:6px;border:none;cursor:pointer;font-family:Inter,sans-serif;font-size:9px;font-weight:700;background:rgba(255,68,0,0.1);color:var(--red)">SUPPRIMER</button>';
     // Attach events safely
     div.querySelector('[data-action="rename"]').addEventListener('click', function() { openRenameClient(this.dataset.id, this.dataset.name); });
     div.querySelector('[data-action="delete"]').addEventListener('click', function() { confirmDeleteClientFromBilan(this.dataset.id, this.dataset.name); });
@@ -3200,10 +3232,11 @@ async function confirmRename(){
 }
 function confirmDeleteClientFromBilan(id,name){
   showConfirm('Supprimer '+name,'Supprimer definitivement la fiche de '+name+' et tout son historique ?',async ()=>{
-    await workerRequest('DELETE','/clients/'+id);
-    allClients=allClients.filter(c=>c.id!==id);
-    ls('ma_clients_index',JSON.stringify(allClients));
-    ls('ma_client_'+id,'');
+    if(S.session&&!S.session.endTime&&S.session.clientId===id){toast('Terminez la consultation avant de supprimer la fiche.','warn');return;}
+    if(cfg.workerUrl&&!await workerRequest('DELETE','/clients/'+encodeURIComponent(id))){toast('Suppression non confirmée par Cloudflare. Aucune suppression locale.','err');return;}
+    const next=allClients.filter(c=>c.id!==id);
+    if(!writeLocalVerified('ma_clients_index',JSON.stringify(next))||!writeLocalVerified('ma_client_'+id,'')){toast('Suppression locale incomplète. Vérifiez le stockage.','warn');return;}
+    allClients=next;
     if(S.activeClient&&S.activeClient.id===id)deselectClient();
     filterBilanClients();
     toast('Client supprimé');
@@ -3220,6 +3253,7 @@ function detectCompatSign(n){
     document.getElementById('compat-p'+n+'-sign-sel').value=sign;
   } else {
     el.textContent='';
+    document.getElementById('compat-p'+n+'-sign-sel').value='';
   }
 }
 
@@ -3231,6 +3265,7 @@ async function runCompatibilite(){
   const p1sign=document.getElementById('compat-p1-sign-sel').value||getSignFromDate(p1dob)||'';
   const p2sign=document.getElementById('compat-p2-sign-sel').value||getSignFromDate(p2dob)||'';
   const focus=document.getElementById('compat-focus').value;
+  if((p1dob&&!parseDOBText(p1dob))||(p2dob&&!parseDOBText(p2dob))){toast('Vérifiez les dates de naissance (JJ/MM/AAAA).','warn');return;}
   if(!p1sign&&!p1dob){toast('Entrez la date ou le signe de la personne 1','warn');return;}
   if(!p2sign&&!p2dob){toast('Entrez la date ou le signe de la personne 2','warn');return;}
   const btn=document.querySelector('#mod-compat .btn-primary');
@@ -3299,12 +3334,12 @@ async function createClientFromEmail(){
 
 /* ═══ AUTO-SAVE SESSION ═══ */
 function autoSaveSessionToClient(){
-  if(!S.activeClient||!S.session)return;
+  if(!S.activeClient||!S.session||S.session.clientId!==S.activeClient.id)return;
   const el=S.session.elements||{};
   const snapshot={
     sessionId:S.session.id,
     date:new Date(S.session.startTime).toISOString(),
-    inProgress:true,
+    inProgress:!S.session.endTime,
     transcript:S.session.transcript.slice(-3000),
     suggestions:(S.session.suggestions||[]).slice(-20),
     elements:{
@@ -3321,10 +3356,11 @@ function autoSaveSessionToClient(){
     }
   };
   // Save to localStorage immediately
-  const clientData=JSON.parse(ls('ma_client_'+S.activeClient.id)||'{}');
+  const clientData={...S.activeClient,...JSON.parse(ls('ma_client_'+S.activeClient.id)||'{}')};
   if(!clientData.activeSession)clientData.activeSession={};
   clientData.activeSession=snapshot;
-  ls('ma_client_'+S.activeClient.id,JSON.stringify(clientData));
+  const localOK=writeLocalVerified('ma_client_'+S.activeClient.id,JSON.stringify(clientData));
+  if(!localOK&&!cfg.workerUrl)toast('Session non sauvegardée localement. Gardez cette page ouverte.','warn');
   // Also update in-memory activeClient
   if(!S.activeClient.activeSession)S.activeClient.activeSession={};
   S.activeClient.activeSession=snapshot;
@@ -3335,7 +3371,7 @@ function autoSaveSessionToClient(){
 }
 
 // Call autoSave every 30 seconds during active session
-setInterval(()=>{if(S.session&&!S.isPaused&&S.activeClient)autoSaveSessionToClient();},30000);
+setInterval(()=>{if(S.session&&!S.session.endTime&&!S.isPaused&&S.activeClient)autoSaveSessionToClient();},30000);
 
 /* ═══ INIT ═══ */
 document.getElementById('btn-settings-open').addEventListener('click',openSettingsDrawer);
@@ -3387,7 +3423,7 @@ function setWorkerError(){
   await aiSettingsReady;
   if(needsAISetup())setTimeout(()=>{if(needsAISetup()&&!document.querySelector('.overlay.show'))openSettingsDrawer();},850);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){document.getElementById('no-support').classList.add('show');return;}
+  if(!SR){document.getElementById('no-support').classList.add('show');}
   // Load saved email directives permanently
   const savedDir=ls('ma_email_directives');
   if(savedDir){const el=document.getElementById('email-directives');if(el)el.value=savedDir;}
