@@ -793,7 +793,7 @@ button:not(.cb-close):not(.mini-close):hover,
     <div id="client-tab-new" style="display:none">
       <div class="fg"><div class="fl">Prénom *</div><input type="text" id="nc-name" class="fi" placeholder="Marie"></div>
       <div class="fg"><div class="fl">Telephone</div><input type="text" id="nc-phone" class="fi" placeholder="06..."></div>
-      <div class="fg"><div class="fl">Date de naissance (JJ/MM/AAAA)</div><input type="text" inputmode="numeric" autocomplete="off" id="nc-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)"></div>
+      <div class="fg"><div class="fl">Date de naissance (JJ/MM/AA ou AAAA)</div><input type="text" inputmode="numeric" autocomplete="off" id="nc-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020"></div>
       <div class="fg"><div class="fl">Signe astrologique</div><input type="text" id="nc-sign" class="fi" placeholder="Balance, Scorpion..."></div>
       <div class="fg"><div class="fl">Profil — notes initiales</div><textarea id="nc-profile" class="fta" style="min-height:60px" placeholder="Personnalite, situation, sujets recurrents..."></textarea></div>
       <button class="btn-primary" style="background:rgba(204,68,255,0.2);border-color:rgba(204,68,255,0.4);color:var(--purple)" onclick="createClient()">CREER LE CLIENT</button>
@@ -813,7 +813,7 @@ button:not(.cb-close):not(.mini-close):hover,
     <div id="cf-tab-info">
       <div class="fg"><div class="fl">Prenom</div><input type="text" id="cf-name" class="fi"></div>
       <div class="fg"><div class="fl">Telephone</div><input type="text" id="cf-phone" class="fi"></div>
-      <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="cf-dob" class="fi" maxlength="10" oninput="formatDOBInput(this)"></div>
+      <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="cf-dob" class="fi" maxlength="10" oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020"></div>
       <div class="fg"><div class="fl">Signe astrologique</div><input type="text" id="cf-sign" class="fi"></div>
       <button class="btn-primary" style="background:rgba(204,68,255,0.2);border-color:rgba(204,68,255,0.4);color:var(--purple)" onclick="saveClientInfo()">SAUVEGARDER</button>
       <button class="btn-secondary btn-danger" onclick="confirmDeleteClient()">SUPPRIMER CE CLIENT</button>
@@ -843,7 +843,7 @@ button:not(.cb-close):not(.mini-close):hover,
         <div class="section-title" style="color:#e6c6ff;font-size:13px">IDENTITÉ ET CLASSEMENT</div>
         <div class="fg"><label class="fl" for="rp-client">Fiche client existante ou nouvelle</label><select class="fsel" id="rp-client" onchange="applyReportClientChoice()"><option value="">Nouvelle fiche</option></select></div>
         <div class="pr-grid"><div class="fg"><label class="fl" for="rp-first">Prénom</label><input id="rp-first" class="fi" type="text" maxlength="80" autocomplete="off"></div><div class="fg"><label class="fl" for="rp-last">Nom</label><input id="rp-last" class="fi" type="text" maxlength="80" autocomplete="off"></div></div>
-        <div class="fg"><label class="fl" for="rp-dob">Date de naissance (facultative)</label><input id="rp-dob" type="text" class="fi" maxlength="10" inputmode="numeric" placeholder="JJ/MM/AAAA" oninput="formatDOBInput(this)"></div>
+        <div class="fg"><label class="fl" for="rp-dob">Date de naissance (facultative)</label><input id="rp-dob" type="text" class="fi" maxlength="10" inputmode="numeric" placeholder="JJ/MM/AA ou AAAA" oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020"></div>
         <div id="rp-save-status" role="status" style="font-size:12px;line-height:1.55;color:#d4c6de">Le rapport peut être rattaché à une fiche existante ou à une nouvelle fiche.</div>
       </section>
       <div class="report-display" id="rapport-display"></div>
@@ -983,8 +983,8 @@ button:not(.cb-close):not(.mini-close):hover,
     <div class="fg">
       <div class="fl">Date de naissance</div>
       <input type="text" inputmode="numeric" autocomplete="off" id="horoscope-dob" class="fi" placeholder="15/03/1985" maxlength="10"
-        oninput="formatDOBInput(this);autoDetectSignAndAscendant()"
-        style="font-size:20px;font-weight:700;letter-spacing:3px;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--yellow)">
+        oninput="formatDOBInput(this);autoDetectSignAndAscendant()" onblur="finishDOBInput(this);autoDetectSignAndAscendant()"
+        style="font-size:20px;font-weight:700;letter-spacing:3px;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--yellow)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020">
       <div id="horoscope-sign-detected" style="margin-top:6px;font-size:12px;color:var(--yellow);text-align:center;min-height:16px;font-weight:700;letter-spacing:1px"></div>
     </div>
 
@@ -1055,7 +1055,7 @@ button:not(.cb-close):not(.mini-close):hover,
 <div class="overlay" id="mod-astrologie" onclick="overlayClose(event,'mod-astrologie')">
   <div class="drawer"><div class="drawer-handle"></div>
     <div class="dheader"><div class="drawer-title" style="color:var(--cyan)">ASTROLOGIE APPROFONDIE</div><button class="dbtn-close" onclick="closeOverlay('mod-astrologie')">FERMER ✕</button></div>
-    <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="astro-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)"></div>
+    <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="astro-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020"></div>
     <div class="fg"><div class="fl">Heure de naissance (optionnel)</div><input type="text" id="astro-time" class="fi" inputmode="numeric" autocomplete="off" placeholder="14:15" maxlength="5" oninput="formatBirthTimeInput(this)"></div>
     <div class="fg"><div class="fl">Lieu de naissance (optionnel)</div><input type="text" id="astro-place" class="fi" placeholder="Paris, France"></div>
     <div class="fg"><div class="fl">Focus de l'analyse</div>
@@ -1165,8 +1165,8 @@ button:not(.cb-close):not(.mini-close):hover,
       <div class="fl">Date de naissance</div>
       <input type="text" inputmode="numeric" autocomplete="off" id="dob-input" class="fi" placeholder="15/03/1985" maxlength="10"
         style="font-size:22px;font-weight:700;letter-spacing:3px;text-align:center;font-family:'JetBrains Mono',monospace"
-        oninput="formatDOBInput(this)">
-      <div class="fhint">Tapez 15031985 → 15/03/1985</div>
+        oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020">
+      <div class="fhint">Tapez 150385 ou 15031985 → 15/03/1985</div>
     </div>
     <div class="fg"><div class="fl">Prenom (optionnel)</div><input type="text" id="dob-name" class="fi" placeholder="Marie"></div>
     <button class="btn-primary" style="background:rgba(255,51,153,0.15);border-color:rgba(255,51,153,0.3);color:var(--pink)" onclick="runDOBAnalysis()">ANALYSER</button>
@@ -1192,8 +1192,8 @@ button:not(.cb-close):not(.mini-close):hover,
         <div style="font-size:9px;font-weight:800;color:var(--pink);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;text-align:center">PERSONNE 1</div>
         <div class="fg"><div class="fl">Prenom</div><input type="text" id="compat-p1-name" class="fi" placeholder="Marie"></div>
         <div class="fg"><div class="fl">Date de naissance</div>
-          <input type="text" inputmode="numeric" autocomplete="off" id="compat-p1-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(1)"
-            style="font-size:16px;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--pink)">
+          <input type="text" inputmode="numeric" autocomplete="off" id="compat-p1-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(1)" onblur="finishDOBInput(this);detectCompatSign(1)"
+            style="font-size:16px;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--pink)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020">
           <div id="compat-p1-sign" style="font-size:10px;color:var(--pink);text-align:center;margin-top:4px;font-weight:700;min-height:14px"></div>
         </div>
         <div class="fg"><div class="fl">Signe (si pas de date)</div>
@@ -1208,8 +1208,8 @@ button:not(.cb-close):not(.mini-close):hover,
         <div style="font-size:9px;font-weight:800;color:var(--cyan);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;text-align:center">PERSONNE 2</div>
         <div class="fg"><div class="fl">Prenom</div><input type="text" id="compat-p2-name" class="fi" placeholder="Thomas"></div>
         <div class="fg"><div class="fl">Date de naissance</div>
-          <input type="text" inputmode="numeric" autocomplete="off" id="compat-p2-dob" class="fi" placeholder="22/07/1980" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(2)"
-            style="font-size:16px;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--cyan)">
+          <input type="text" inputmode="numeric" autocomplete="off" id="compat-p2-dob" class="fi" placeholder="22/07/1980" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(2)" onblur="finishDOBInput(this);detectCompatSign(2)"
+            style="font-size:16px;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--cyan)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020">
           <div id="compat-p2-sign" style="font-size:10px;color:var(--cyan);text-align:center;margin-top:4px;font-weight:700;min-height:14px"></div>
         </div>
         <div class="fg"><div class="fl">Signe (si pas de date)</div>
@@ -2425,7 +2425,8 @@ async function interpretTarot(){
 
 /* ═══ MODULE NUMEROLOGIE ═══ */
 function calcLifePath(dobStr){
-  const clean=dobStr.replace(/\D/g,'');if(clean.length<8)return null;
+  if(!parseDOBText(dobStr))return null;
+  const clean=canonicalDOB(dobStr).replace(/\D/g,'');
   let sum=clean.split('').reduce((a,b)=>a+parseInt(b),0);
   while(sum>9&&sum!==11&&sum!==22&&sum!==33)sum=String(sum).split('').reduce((a,b)=>a+parseInt(b),0);
   return sum;
@@ -2562,11 +2563,11 @@ async function runHoroscope(){
   const sign=document.getElementById('horoscope-sign').value;
   const period=document.getElementById('horoscope-period').value;
   if(!['jour','semaine','mois','annee','general'].includes(period)){toast('Sélectionnez la période de votre horoscope.','warn');document.getElementById('horoscope-period').focus();return;}
-  const dobStr=document.getElementById('horoscope-dob').value.trim();
+  const dobStr=readDOBField('horoscope-dob');
   const timeStr=document.getElementById('horoscope-time').value.trim();
   const place=document.getElementById('horoscope-place').value.trim();
   const ascendant=document.getElementById('horoscope-ascendant').value;
-  if(dobStr&&!parseDOBText(dobStr)){toast('Vérifiez la date de naissance (JJ/MM/AAAA).','warn');return;}
+  if(dobStr&&!parseDOBText(dobStr)){toast('Vérifiez la date de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
   if(timeStr&&!isValidBirthTime(timeStr)){toast('Vérifiez l’heure de naissance (00:00 à 23:59).','warn');return;}
   if(!sign){toast('Selectionnez un signe ou entrez une date de naissance','warn');return;}
   // Collect selected themes
@@ -2597,7 +2598,7 @@ async function runHoroscope(){
 
 /* ═══ MODULE ASTROLOGIE ═══ */
 async function runAstrologie(){
-  const dob=document.getElementById('astro-dob').value.trim();
+  const dob=readDOBField('astro-dob');
   if(!parseDOBText(dob)){toast('Entrez une date de naissance valide','warn');return;}
   const time=document.getElementById('astro-time').value.trim();
   if(time&&!isValidBirthTime(time)){toast('Vérifiez l’heure de naissance (00:00 à 23:59).','warn');return;}
@@ -2772,8 +2773,11 @@ function formatDigitInput(el,groups,separator){
 }
 function formatDOBInput(el){
   // Also accept an ISO date pasted from another application.
-  const iso=el.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if(iso){el.value=iso[3]+iso[2]+iso[1];}
+  const iso=el.value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const local=el.value.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/);
+  if(iso){el.value=iso[3].padStart(2,'0')+iso[2].padStart(2,'0')+iso[1];}
+  else if(local&&(local[1].length!==2||local[2].length!==2)){el.value=local[1].padStart(2,'0')+local[2].padStart(2,'0')+local[3];}
+  // Do not expand a two-digit year during typing: the user may be entering four.
   formatDigitInput(el,[2,2,4],'/');
 }
 function formatBirthTimeInput(el){
@@ -2785,20 +2789,35 @@ function isValidBirthTime(value){
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(value||'').trim());
 }
 function parseDOBText(str){
-  const c=str.trim();
-  const m1=c.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
-  const m2=c.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
-  if(!m1&&!m2)return null;
-  const y=Number(m1?m1[3]:m2[1]),m=Number(m1?m1[2]:m2[2]),day=Number(m1?m1[1]:m2[3]);
-  if(y<1900||y>new Date().getFullYear()||m<1||m>12||day<1||day>31)return null;
-  const d=new Date(y,m-1,day);return d.getFullYear()===y&&d.getMonth()===m-1&&d.getDate()===day&&d<=new Date()?d:null;
+  const c=String(str||'').trim();
+  const iso=c.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+  const local=c.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/);
+  const compact=c.match(/^(\d{2})(\d{2})(\d{2}|\d{4})$/);
+  const parts=local||compact;
+  if(!iso&&!parts)return null;
+  const now=new Date(),yearText=iso?iso[1]:parts[3];
+  let y=Number(yearText);
+  if(yearText.length===2)y+=(y<=now.getFullYear()%100?2000:1900);
+  const m=Number(iso?iso[2]:parts[2]),day=Number(iso?iso[3]:parts[1]);
+  if(y<1900||y>now.getFullYear()||m<1||m>12||day<1||day>31)return null;
+  const d=new Date(y,m-1,day);return d.getFullYear()===y&&d.getMonth()===m-1&&d.getDate()===day&&d<=now?d:null;
 }
+function canonicalDOB(str){
+  const original=String(str||'').trim(),d=parseDOBText(original);
+  return d?[String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),String(d.getFullYear())].join('/'):original;
+}
+function finishDOBInput(el){
+  const value=canonicalDOB(el.value);if(value!==el.value)el.value=value;
+  return value;
+}
+function readDOBField(id){return finishDOBInput(document.getElementById(id));}
+
 async function runDOBAnalysis(){
   if(S.processing){toast('Une analyse est déjà en cours.','info');return;}const sourceSession=S.session;const epoch=S.liveEpoch;
-  const dobStr=document.getElementById('dob-input').value.trim();
+  const dobStr=readDOBField('dob-input');
   if(!dobStr){toast('Entrez une date de naissance','warn');return;}
   const d=parseDOBText(dobStr);
-  if(!d||isNaN(d.getTime())){toast('Format invalide — JJ/MM/AAAA','warn');return;}
+  if(!d||isNaN(d.getTime())){toast('Format invalide — JJ/MM/AA ou JJ/MM/AAAA','warn');return;}
   closeOverlay('dob-overlay');
   S.processing=true;setStatus('processing');setSuggestionLoading(true);
   const name=document.getElementById('dob-name').value||'le client';
@@ -2897,7 +2916,7 @@ function buildReportText(sess,data){
   if(el.angeGardien)txt+='MESSAGE DE L\'ANGE GARDIEN\n'+(el.angeGardien.nom_ange?'Ange : '+el.angeGardien.nom_ange+'\n':'')+el.angeGardien.message+'\n\n';
   if(el.main)txt+='LIGNE DE LA MAIN\n'+el.main.reading+'\n\n';
   if(el.pendule.length){txt+='PENDULE\n';el.pendule.forEach(p=>{txt+='Q: '+p.question+'\nR: '+p.reponse+(p.confiance?' ('+p.confiance+'%)':'')+'\n'+p.explication+'\n';});txt+='\n';}
-  if(el.compatibilite){const c=el.compatibilite;txt+='COMPATIBILITE AMOUREUSE\n'+(c.p1?.name||'')+' & '+(c.p2?.name||'')+'\n'+(c.analyse||'')+'\n'+(c.conseil||'')+'\n\n';}
+  if(el.compatibilite){const c=el.compatibilite;txt+='COMPATIBILITE AMOUREUSE\n'+(c.p1?.name||'')+' & '+(c.p2?.name||'')+'\nSCORE : '+formatCompatPercent(c)+' (indice symbolique)\n'+normalizeCompatText(c.analyse||'')+'\n'+normalizeCompatText(c.conseil||'')+'\n\n';}
   if(reportAlertTexts(el).length){txt+='ALERTES\n'+reportAlertTexts(el).map(a=>'• '+a).join('\n')+'\n\n';}
   if(data?.services_proposes?.length)txt+='SERVICES PROPOSES\n'+data.services_proposes.map(s=>'• '+s).join('\n')+'\n\n';
   if(data?.recommandations_prochaine)txt+='PROCHAINE CONSULTATION\n'+data.recommandations_prochaine+'\n\n';
@@ -2924,10 +2943,10 @@ function formatReportHTML(sess,data,el){
   if(el.main)h+=sec('LIGNE DE LA MAIN','255,51,153',el.main.reading);
   if(el.compatibilite){const cp=el.compatibilite;h+=sec('COMPATIBILITE AMOUREUSE','255,51,153',
     cp.p1.name+(cp.p1.sign?' ('+cp.p1.sign+')':'')+' & '+cp.p2.name+(cp.p2.sign?' ('+cp.p2.sign+')':'')
-    +(cp.score?'\nScore : '+cp.score+'/10':'')+'\n\n'+(cp.analyse||'')
-    +(cp.forces&&cp.forces.length?'\nForces : '+cp.forces.join(', '):'')
-    +(cp.defis&&cp.defis.length?'\nDefis : '+cp.defis.join(', '):'')
-    +(cp.conseil?'\nConseil : '+cp.conseil:''));}
+    +'\nScore : '+formatCompatPercent(cp)+' (indice symbolique)'+'\n\n'+normalizeCompatText(cp.analyse||'')
+    +(cp.forces&&cp.forces.length?'\nForces : '+cp.forces.map(normalizeCompatText).join(', '):'')
+    +(cp.defis&&cp.defis.length?'\nDefis : '+cp.defis.map(normalizeCompatText).join(', '):'')
+    +(cp.conseil?'\nConseil : '+normalizeCompatText(cp.conseil):''));}
   if(el.pendule.length)h+=sec('PENDULE','0,255,204',el.pendule.map(p=>'Q: '+p.question+'\nR: '+p.reponse+'\n'+p.explication).join('\n\n'));
   if(reportAlertTexts(el).length)h+=sec('ALERTES','255,68,0',reportAlertTexts(el).map(a=>'• '+a).join('\n'));
   if(data?.services_proposes?.length)h+=sec('SERVICES PROPOSES','255,136,0',data.services_proposes.map(s=>'• '+s).join('\n'));
@@ -2953,9 +2972,9 @@ async function saveReportToClient(){
  const report=S.currentReport,sess=report?.session;if(!report||!sess||report.readOnly||report.savedToClient||report.saving)return;
  const btn=document.getElementById('btn-save-rapport'),status=document.getElementById('rp-save-status');
  const selected=document.getElementById('rp-client').value||sess.clientId||'';
- const first=document.getElementById('rp-first').value.trim(),last=document.getElementById('rp-last').value.trim(),dob=document.getElementById('rp-dob').value.trim();
+ const first=document.getElementById('rp-first').value.trim(),last=document.getElementById('rp-last').value.trim(),dob=readDOBField('rp-dob');
  if(!first||(!selected&&!last)){toast('Indiquez le prénom et le nom du consultant.','warn');return;}
- if(dob&&!parseDOBText(dob)){toast('Vérifiez la date de naissance (JJ/MM/AAAA).','warn');return;}
+ if(dob&&!parseDOBText(dob)){toast('Vérifiez la date de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
  if(sess.clientId&&selected!==sess.clientId){toast('Ce rapport est déjà associé à une autre fiche.','warn');return;}
  report.saving=true;btn.disabled=true;status.textContent='Enregistrement en cours…';
  try{
@@ -3257,8 +3276,8 @@ async function createClient(){
   if(S.session&&!S.session.endTime&&S.session.clientId){toast('Terminez la consultation actuelle avant de créer une autre fiche.','warn');return;}
   const name=document.getElementById('nc-name').value.trim();
   if(!name){toast('Prenom requis','warn');return;}
-  const payload={name,phone:document.getElementById('nc-phone').value.trim(),birthdate:document.getElementById('nc-dob').value.trim(),sign:document.getElementById('nc-sign').value.trim(),profile:document.getElementById('nc-profile').value.trim()};
-  if(payload.birthdate&&!parseDOBText(payload.birthdate)){toast('Vérifiez la date de naissance (JJ/MM/AAAA).','warn');return;}
+  const payload={name,phone:document.getElementById('nc-phone').value.trim(),birthdate:readDOBField('nc-dob'),sign:document.getElementById('nc-sign').value.trim(),profile:document.getElementById('nc-profile').value.trim()};
+  if(payload.birthdate&&!parseDOBText(payload.birthdate)){toast('Vérifiez la date de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
   creatingClient=true;let saved;try{saved=await persistNewClient(payload);}finally{creatingClient=false;}
   if(!saved){toast('Fiche non enregistrée. Conservez les informations et réessayez.','err');return;}
   const client=saved.client;
@@ -3356,7 +3375,7 @@ function renderConsultHistory(){
 
 async function saveClientInfo(){
   if(!S.activeClient)return;
-  const target=S.activeClient;const updates={name:document.getElementById('cf-name').value.trim(),phone:document.getElementById('cf-phone').value.trim(),birthdate:document.getElementById('cf-dob').value.trim(),sign:document.getElementById('cf-sign').value.trim()};
+  const target=S.activeClient;const updates={name:document.getElementById('cf-name').value.trim(),phone:document.getElementById('cf-phone').value.trim(),birthdate:readDOBField('cf-dob'),sign:document.getElementById('cf-sign').value.trim()};
   if(!updates.name||(updates.birthdate&&!parseDOBText(updates.birthdate))){toast('Vérifiez le prénom et la date de naissance.','warn');return;}
   const next={...target,...updates};const local=writeLocalVerified('ma_client_'+target.id,JSON.stringify(next));
   const remote=await workerRequest('PUT','/clients/'+encodeURIComponent(target.id),updates);
@@ -3709,15 +3728,52 @@ function detectCompatSign(n){
   }
 }
 
+// Score symbolique sur 100 ; les archives antérieures stockaient une note sur 10.
+function parseCompatScore(value,legacy=false){
+  if(value===null||value===undefined||typeof value==='boolean')return null;
+  const s=String(value).trim().replace(',','.');
+  if(!s)return null;
+  const ratio=s.match(/^(\d+(?:\.\d+)?)\s*(?:\/|sur)\s*(10|100)$/i);
+  const pct=s.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  let n,max;
+  if(ratio){n=Number(ratio[1]);max=Number(ratio[2]);}
+  else if(pct){n=Number(pct[1]);max=100;}
+  else if(/^\d+(?:\.\d+)?$/.test(s)){n=Number(s);max=legacy?10:100;}
+  else return null;
+  return Number.isFinite(n)&&n>=0&&n<=max?Math.round(n*100/max):null;
+}
+function compatPercent(data){
+  const n=parseCompatScore(data?.score_percent);if(n!==null)return n;
+  return parseCompatScore(data?.score,true);
+}
+function formatCompatPercent(data){
+  const n=compatPercent(data);
+  return n===null?'Non renseigné':n+' %';
+}
+function normalizeCompatText(value){
+  if(typeof value!=='string')return '';
+  return value.replace(/(?<![\d\/])(\d{1,3}(?:[.,]\d+)?)\s*(?:\/|sur)\s*(100|10)(?![\d\/]|[.,]\d)/gi,(full,n,den)=>{
+    const pct=parseCompatScore(n+'/'+den);
+    return pct===null?full:pct+' %';
+  });
+}
+function normalizeCompatData(data){
+  const pct=compatPercent(data);
+  const result={...data,score_percent:pct};
+  for(const key of ['analyse','conseil','pronostic'])if(typeof result[key]==='string')result[key]=normalizeCompatText(result[key]);
+  for(const key of ['forces','defis'])if(Array.isArray(result[key]))result[key]=result[key].map(normalizeCompatText);
+  return result;
+}
+
 async function runCompatibilite(){
   const p1name=document.getElementById('compat-p1-name').value.trim()||'Personne 1';
   const p2name=document.getElementById('compat-p2-name').value.trim()||'Personne 2';
-  const p1dob=document.getElementById('compat-p1-dob').value.trim();
-  const p2dob=document.getElementById('compat-p2-dob').value.trim();
+  const p1dob=readDOBField('compat-p1-dob');
+  const p2dob=readDOBField('compat-p2-dob');
   const p1sign=document.getElementById('compat-p1-sign-sel').value||getSignFromDate(p1dob)||'';
   const p2sign=document.getElementById('compat-p2-sign-sel').value||getSignFromDate(p2dob)||'';
   const focus=document.getElementById('compat-focus').value;
-  if((p1dob&&!parseDOBText(p1dob))||(p2dob&&!parseDOBText(p2dob))){toast('Vérifiez les dates de naissance (JJ/MM/AAAA).','warn');return;}
+  if((p1dob&&!parseDOBText(p1dob))||(p2dob&&!parseDOBText(p2dob))){toast('Vérifiez les dates de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
   if(!p1sign&&!p1dob){toast('Entrez la date ou le signe de la personne 1','warn');return;}
   if(!p2sign&&!p2dob){toast('Entrez la date ou le signe de la personne 2','warn');return;}
   const btn=document.querySelector('#mod-compat .btn-primary');
@@ -3732,7 +3788,7 @@ async function runCompatibilite(){
     +'\nConsultation en cours : "'+t.slice(-500)+'"'
     +(c?'\nClient : '+c.name+(c.profile?' — '+c.profile.slice(0,80):''):'')
     +'\n\nRedige une analyse de compatibilite amoureuse ultra-professionnelle et detaillee. Inclure obligatoirement :'
-    +'\n1. Score de compatibilite global (sur 10) avec justification'
+    +'\n1. Évalue un indice symbolique de compatibilité globale entre 0 et 100 (entier), sans le présenter comme une probabilité ni une mesure scientifique. Justifie dans le texte sans répéter la note chiffrée, et n’utilise jamais de note sur 10.'
     +'\n2. Compatibilite astrologique entre les deux signes'
     +'\n3. Numerologie du couple si chemins de vie disponibles'
     +'\n4. Affinites energetiques et emotionnelles'
@@ -3740,14 +3796,14 @@ async function runCompatibilite(){
     +'\n6. Defis et obstacles — ce qui peut fragiliser la relation'
     +'\n7. Lien karmique si perceptible'
     +'\n8. Conseils pratiques pour ameliorer la relation'
-    +'\n9. Pronostic sur l\'avenir de cette relation'
+    +'\n9. Pistes d’évolution possibles sans prédire les sentiments, les actes ou l’avenir réel du couple.'
     +'\nTon : medium experimente, precis, humain, non generique.'
-    +'\nJSON: {"analyse":"analyse complete 5-7 paragraphes","score":8,"forces":["force1","force2"],"defis":["defi1","defi2"],"conseil":"conseil cle","pronostic":"pronostic en 1-2 phrases"}';
-  const raw=await callAI(msg,900,null,true);const data=safeJSON(raw);
+    +'\nJSON: {"analyse":"analyse symbolique complète en 5-7 paragraphes","score_percent":null,"forces":["force1","force2"],"defis":["defi1","defi2"],"conseil":"conseil cle","pronostic":"pistes en 1-2 phrases"}. Remplace score_percent par un entier de 0 à 100.';
+  const raw=await callAI(msg,900,null,true);const parsed=safeJSON(raw);const data=parsed?normalizeCompatData(parsed):null;
   if(data?.analyse){
     const result={p1:{name:p1name,sign:p1sign,dob:p1dob},p2:{name:p2name,sign:p2sign,dob:p2dob},focus,...data,timestamp:Date.now()};
     if(S.session)S.session.elements.compatibilite=result;
-    const header='COUPLE : '+p1name+(p1sign?' ('+p1sign+')':'')+' & '+p2name+(p2sign?' ('+p2sign+')':'')+(data.score?'\nSCORE : '+data.score+'/10':'');
+    const header='COUPLE : '+p1name+(p1sign?' ('+p1sign+')':'')+' & '+p2name+(p2sign?' ('+p2sign+')':'')+'\nSCORE : '+formatCompatPercent(data)+' (indice symbolique)';
     const forces=data.forces?.length?'\n\nFORCES : '+data.forces.join(' — '):'';
     const defis=data.defis?.length?'\nDEFIS : '+data.defis.join(' — '):'';
     const conseil=data.conseil?'\n\nCONSEIL CLE : '+data.conseil:'';
