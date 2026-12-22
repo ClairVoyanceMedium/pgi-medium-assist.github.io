@@ -743,7 +743,7 @@ button:not(.cb-close):not(.mini-close):hover,
     <div id="client-tab-new" style="display:none">
       <div class="fg"><div class="fl">Prénom *</div><input type="text" id="nc-name" class="fi" placeholder="Marie"></div>
       <div class="fg"><div class="fl">Telephone</div><input type="text" id="nc-phone" class="fi" placeholder="06..."></div>
-      <div class="fg"><div class="fl">Date de naissance (JJ/MM/AAAA)</div><input type="text" id="nc-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)"></div>
+      <div class="fg"><div class="fl">Date de naissance (JJ/MM/AAAA)</div><input type="text" inputmode="numeric" autocomplete="off" id="nc-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)"></div>
       <div class="fg"><div class="fl">Signe astrologique</div><input type="text" id="nc-sign" class="fi" placeholder="Balance, Scorpion..."></div>
       <div class="fg"><div class="fl">Profil — notes initiales</div><textarea id="nc-profile" class="fta" style="min-height:60px" placeholder="Personnalite, situation, sujets recurrents..."></textarea></div>
       <button class="btn-primary" style="background:rgba(204,68,255,0.2);border-color:rgba(204,68,255,0.4);color:var(--purple)" onclick="createClient()">CREER LE CLIENT</button>
@@ -763,7 +763,7 @@ button:not(.cb-close):not(.mini-close):hover,
     <div id="cf-tab-info">
       <div class="fg"><div class="fl">Prenom</div><input type="text" id="cf-name" class="fi"></div>
       <div class="fg"><div class="fl">Telephone</div><input type="text" id="cf-phone" class="fi"></div>
-      <div class="fg"><div class="fl">Date de naissance</div><input type="text" id="cf-dob" class="fi" maxlength="10" oninput="formatDOBInput(this)"></div>
+      <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="cf-dob" class="fi" maxlength="10" oninput="formatDOBInput(this)"></div>
       <div class="fg"><div class="fl">Signe astrologique</div><input type="text" id="cf-sign" class="fi"></div>
       <button class="btn-primary" style="background:rgba(204,68,255,0.2);border-color:rgba(204,68,255,0.4);color:var(--purple)" onclick="saveClientInfo()">SAUVEGARDER</button>
       <button class="btn-secondary btn-danger" onclick="confirmDeleteClient()">SUPPRIMER CE CLIENT</button>
@@ -929,7 +929,7 @@ button:not(.cb-close):not(.mini-close):hover,
 
     <div class="fg">
       <div class="fl">Date de naissance</div>
-      <input type="text" id="horoscope-dob" class="fi" placeholder="15/03/1985" maxlength="10"
+      <input type="text" inputmode="numeric" autocomplete="off" id="horoscope-dob" class="fi" placeholder="15/03/1985" maxlength="10"
         oninput="formatDOBInput(this);autoDetectSignAndAscendant()"
         style="font-size:20px;font-weight:700;letter-spacing:3px;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--yellow)">
       <div id="horoscope-sign-detected" style="margin-top:6px;font-size:12px;color:var(--yellow);text-align:center;min-height:16px;font-weight:700;letter-spacing:1px"></div>
@@ -938,10 +938,10 @@ button:not(.cb-close):not(.mini-close):hover,
     <div style="display:flex;gap:8px">
       <div class="fg" style="flex:1">
         <div class="fl">Heure de naissance</div>
-        <input type="text" id="horoscope-time" class="fi" placeholder="14:30"
-          oninput="autoDetectSignAndAscendant()"
+        <input type="text" id="horoscope-time" class="fi" inputmode="numeric" autocomplete="off" placeholder="14:15" maxlength="5"
+          oninput="formatBirthTimeInput(this);autoDetectSignAndAscendant()"
           style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700">
-        <div class="fhint">Requis pour l'ascendant</div>
+        <div class="fhint">Tapez 1415 → 14:15</div>
       </div>
       <div class="fg" style="flex:1">
         <div class="fl">Lieu de naissance</div>
@@ -965,7 +965,7 @@ button:not(.cb-close):not(.mini-close):hover,
       </select></div>
 
     <div class="fg"><div class="fl">Ascendant (si connu)</div>
-      <select id="horoscope-ascendant" class="fsel">
+      <select id="horoscope-ascendant" class="fsel" onchange="delete this.dataset.autoBirthTime">
         <option value="">Non connu / Non calcule</option>
         <option>Belier</option><option>Taureau</option><option>Gemeaux</option><option>Cancer</option>
         <option>Lion</option><option>Vierge</option><option>Balance</option><option>Scorpion</option>
@@ -1001,8 +1001,8 @@ button:not(.cb-close):not(.mini-close):hover,
 <div class="overlay" id="mod-astrologie" onclick="overlayClose(event,'mod-astrologie')">
   <div class="drawer"><div class="drawer-handle"></div>
     <div class="dheader"><div class="drawer-title" style="color:var(--cyan)">ASTROLOGIE APPROFONDIE</div><button class="dbtn-close" onclick="closeOverlay('mod-astrologie')">FERMER ✕</button></div>
-    <div class="fg"><div class="fl">Date de naissance</div><input type="text" id="astro-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)"></div>
-    <div class="fg"><div class="fl">Heure de naissance (optionnel)</div><input type="text" id="astro-time" class="fi" placeholder="14:30"></div>
+    <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="astro-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)"></div>
+    <div class="fg"><div class="fl">Heure de naissance (optionnel)</div><input type="text" id="astro-time" class="fi" inputmode="numeric" autocomplete="off" placeholder="14:15" maxlength="5" oninput="formatBirthTimeInput(this)"></div>
     <div class="fg"><div class="fl">Lieu de naissance (optionnel)</div><input type="text" id="astro-place" class="fi" placeholder="Paris, France"></div>
     <div class="fg"><div class="fl">Focus de l'analyse</div>
       <select id="astro-focus" class="fsel">
@@ -1109,10 +1109,10 @@ button:not(.cb-close):not(.mini-close):hover,
     <div class="mini-title" style="color:var(--pink)">ANALYSE DATE DE NAISSANCE <button class="mini-close" onclick="closeOverlay('dob-overlay')">✕</button></div>
     <div class="fg">
       <div class="fl">Date de naissance</div>
-      <input type="text" id="dob-input" class="fi" placeholder="15/03/1985" maxlength="10"
+      <input type="text" inputmode="numeric" autocomplete="off" id="dob-input" class="fi" placeholder="15/03/1985" maxlength="10"
         style="font-size:22px;font-weight:700;letter-spacing:3px;text-align:center;font-family:'JetBrains Mono',monospace"
         oninput="formatDOBInput(this)">
-      <div class="fhint">Tapez JJ/MM/AAAA — les / s'ajoutent automatiquement</div>
+      <div class="fhint">Tapez 15031985 → 15/03/1985</div>
     </div>
     <div class="fg"><div class="fl">Prenom (optionnel)</div><input type="text" id="dob-name" class="fi" placeholder="Marie"></div>
     <button class="btn-primary" style="background:rgba(255,51,153,0.15);border-color:rgba(255,51,153,0.3);color:var(--pink)" onclick="runDOBAnalysis()">ANALYSER</button>
@@ -1138,7 +1138,7 @@ button:not(.cb-close):not(.mini-close):hover,
         <div style="font-size:9px;font-weight:800;color:var(--pink);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;text-align:center">PERSONNE 1</div>
         <div class="fg"><div class="fl">Prenom</div><input type="text" id="compat-p1-name" class="fi" placeholder="Marie"></div>
         <div class="fg"><div class="fl">Date de naissance</div>
-          <input type="text" id="compat-p1-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(1)"
+          <input type="text" inputmode="numeric" autocomplete="off" id="compat-p1-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(1)"
             style="font-size:16px;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--pink)">
           <div id="compat-p1-sign" style="font-size:10px;color:var(--pink);text-align:center;margin-top:4px;font-weight:700;min-height:14px"></div>
         </div>
@@ -1154,7 +1154,7 @@ button:not(.cb-close):not(.mini-close):hover,
         <div style="font-size:9px;font-weight:800;color:var(--cyan);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;text-align:center">PERSONNE 2</div>
         <div class="fg"><div class="fl">Prenom</div><input type="text" id="compat-p2-name" class="fi" placeholder="Thomas"></div>
         <div class="fg"><div class="fl">Date de naissance</div>
-          <input type="text" id="compat-p2-dob" class="fi" placeholder="22/07/1980" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(2)"
+          <input type="text" inputmode="numeric" autocomplete="off" id="compat-p2-dob" class="fi" placeholder="22/07/1980" maxlength="10" oninput="formatDOBInput(this);detectCompatSign(2)"
             style="font-size:16px;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;color:var(--cyan)">
           <div id="compat-p2-sign" style="font-size:10px;color:var(--cyan);text-align:center;margin-top:4px;font-weight:700;min-height:14px"></div>
         </div>
@@ -2203,10 +2203,9 @@ const ASCENDANT_TABLE=[
   'Balance','Scorpion','Sagittaire','Capricorne','Verseau','Poissons'
 ];
 function calcApproxAscendant(dobStr,timeStr){
-  if(!timeStr||!timeStr.includes(':'))return null;
+  if(!isValidBirthTime(timeStr)||!parseDOBText(dobStr))return null;
   const parts=timeStr.split(':');
-  const h=parseInt(parts[0]);const m=parseInt(parts[1]||0);
-  if(isNaN(h)||h<0||h>23)return null;
+  const h=parseInt(parts[0]);const m=parseInt(parts[1]);
   // Rough approximation: ascendant shifts ~2h per sign
   // Offset adjusted by month (very rough — for professional use, mention it's approximate)
   const d=parseDOBText(dobStr);
@@ -2225,20 +2224,21 @@ function autoDetectSignAndAscendant(){
   if(sign){
     detected.textContent='SIGNE SOLAIRE : '+sign.toUpperCase();
     document.getElementById('horoscope-sign').value=sign;
-    // Try ascendant
-    if(timeStr){
-      const asc=calcApproxAscendant(dobStr,timeStr);
-      if(asc){
-        document.getElementById('horoscope-ascendant-label').textContent='ASCENDANT ESTIMÉ : '+asc.toUpperCase();
-        ascDisplay.style.display='block';
-        document.getElementById('horoscope-ascendant').value=asc;
-      }
-    } else {
+    const asc=calcApproxAscendant(dobStr,timeStr);
+    const ascField=document.getElementById('horoscope-ascendant');
+    if(asc){
+      document.getElementById('horoscope-ascendant-label').textContent='ASCENDANT ESTIMÉ : '+asc.toUpperCase();
+      ascDisplay.style.display='block';
+      ascField.value=asc;ascField.dataset.autoBirthTime='1';
+    }else{
       ascDisplay.style.display='none';
+      if(ascField.dataset.autoBirthTime==='1'){ascField.value='';delete ascField.dataset.autoBirthTime;}
     }
   } else {
-    detected.textContent='';
-    ascDisplay.style.display='none';
+    if(detected.textContent)document.getElementById('horoscope-sign').value='';
+    detected.textContent='';ascDisplay.style.display='none';
+    const ascField=document.getElementById('horoscope-ascendant');
+    if(ascField.dataset.autoBirthTime==='1'){ascField.value='';delete ascField.dataset.autoBirthTime;}
   }
 }
 function toggleTheme(btn){btn.classList.toggle('active-spread');}
@@ -2247,13 +2247,18 @@ async function runHoroscope(){
   const sign=document.getElementById('horoscope-sign').value;
   const period=document.getElementById('horoscope-period').value;
   const dobStr=document.getElementById('horoscope-dob').value.trim();
+  const timeStr=document.getElementById('horoscope-time').value.trim();
+  const place=document.getElementById('horoscope-place').value.trim();
+  const ascendant=document.getElementById('horoscope-ascendant').value;
+  if(dobStr&&!parseDOBText(dobStr)){toast('Vérifiez la date de naissance (JJ/MM/AAAA).','warn');return;}
+  if(timeStr&&!isValidBirthTime(timeStr)){toast('Vérifiez l’heure de naissance (00:00 à 23:59).','warn');return;}
   if(!sign){toast('Selectionnez un signe ou entrez une date de naissance','warn');return;}
   // Collect selected themes
   const themes=Array.from(document.querySelectorAll('#horoscope-themes .active-spread')).map(b=>b.dataset.theme);
   const btn=document.querySelector('#mod-horoscope .btn-primary');btn.textContent='GENERATION...';btn.disabled=true;
   const t=S.session?.transcript||'';const c=S.activeClient;
   const themesCtx=themes.length?'\nThemes a approfondir en priorite : '+themes.join(', '):'';
-  const dobCtx=dobStr?'\nDate de naissance : '+dobStr:'';
+  const dobCtx=(dobStr?'\nDate de naissance : '+dobStr:'')+(timeStr?'\nHeure de naissance : '+timeStr:'')+(place?'\nLieu de naissance : '+place:'')+(ascendant?'\nAscendant indiqué ou estimé (non vérifié astronomiquement) : '+ascendant:'');
   const msg='Horoscope '+period+' pour le signe '+sign+'.'+dobCtx+themesCtx
     +'\nConsultation en cours : "'+t.slice(-400)+'"'
     +(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')
@@ -2261,7 +2266,7 @@ async function runHoroscope(){
     +'\n\nHoroscope professionnel, precis, personnalise et relie au contexte de la consultation. Couvrir les domaines demandes en profondeur. Ton inspire, credible, exploitable en direct. Eviter le generique.\nJSON: {"horoscope":"texte complet bien developpe","point_fort":"le point fort principal","point_vigilance":"le point de vigilance","conseil":"un conseil actionnable immediat"}';
   const raw=await callAI(msg,700,null,true);const data=safeJSON(raw);
   if(data?.horoscope){
-    if(S.session)S.session.elements.horoscope={sign,period,dob:dobStr,themes,...data,timestamp:Date.now()};
+    if(S.session)S.session.elements.horoscope={sign,period,dob:dobStr,time:timeStr,place,ascendant,themes,...data,timestamp:Date.now()};
     addModuleResult('horoscope','HOROSCOPE '+sign.toUpperCase()+(period!=='general'?' — '+period.toUpperCase():''),
       data.horoscope
       +(data.point_fort?'\n\nFORCE : '+data.point_fort:'')
@@ -2279,6 +2284,7 @@ async function runAstrologie(){
   const dob=document.getElementById('astro-dob').value.trim();
   if(!parseDOBText(dob)){toast('Entrez une date de naissance valide','warn');return;}
   const time=document.getElementById('astro-time').value.trim();
+  if(time&&!isValidBirthTime(time)){toast('Vérifiez l’heure de naissance (00:00 à 23:59).','warn');return;}
   const place=document.getElementById('astro-place').value.trim();
   const focus=document.getElementById('astro-focus').value;
   const btn=document.querySelector('#mod-astrologie .btn-primary');btn.textContent='ANALYSE EN COURS...';btn.disabled=true;
@@ -2404,11 +2410,31 @@ function openDOB(){
   if(c?.name)document.getElementById('dob-name').value=c.name;
   document.getElementById('dob-overlay').classList.add('show');
 }
+function formatDigitInput(el,groups,separator){
+  const before=el.value;const cursor=typeof el.selectionStart==='number'?el.selectionStart:before.length;
+  const count=before.slice(0,cursor).replace(/\D/g,'').length;
+  const digits=before.replace(/\D/g,'').slice(0,groups.reduce((a,b)=>a+b,0));
+  let offset=0;const parts=groups.map(n=>{const part=digits.slice(offset,offset+n);offset+=n;return part;}).filter(Boolean);
+  el.value=parts.join(separator);
+  if(typeof el.setSelectionRange==='function'){
+    let pos=0,seen=0;
+    while(pos<el.value.length&&seen<count){if(/\d/.test(el.value[pos]))seen++;pos++;}
+    try{el.setSelectionRange(pos,pos);}catch{}
+  }
+}
 function formatDOBInput(el){
-  let v=el.value.replace(/\D/g,'');
-  if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);
-  if(v.length>5)v=v.slice(0,5)+'/'+v.slice(5);
-  el.value=v.slice(0,10);
+  // Also accept an ISO date pasted from another application.
+  const iso=el.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(iso){el.value=iso[3]+iso[2]+iso[1];}
+  formatDigitInput(el,[2,2,4],'/');
+}
+function formatBirthTimeInput(el){
+  const conventional=el.value.match(/^(\d{1,2})\s*[:hH]\s*(\d{2})$/);
+  if(conventional&&!/^\d{2}:\d{2}$/.test(el.value))el.value=conventional[1].padStart(2,'0')+conventional[2];
+  formatDigitInput(el,[2,2],':');
+}
+function isValidBirthTime(value){
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(value||'').trim());
 }
 function parseDOBText(str){
   const c=str.trim();
@@ -2808,6 +2834,7 @@ async function createClient(){
   const name=document.getElementById('nc-name').value.trim();
   if(!name){toast('Prenom requis','warn');return;}
   const payload={name,phone:document.getElementById('nc-phone').value.trim(),birthdate:document.getElementById('nc-dob').value.trim(),sign:document.getElementById('nc-sign').value.trim(),profile:document.getElementById('nc-profile').value.trim()};
+  if(payload.birthdate&&!parseDOBText(payload.birthdate)){toast('Vérifiez la date de naissance (JJ/MM/AAAA).','warn');return;}
   let client=await workerRequest('POST','/clients',payload);
   if(!client){
     const id='c_'+Date.now();client={...payload,id,createdAt:new Date().toISOString(),consultations:[],emailConsultations:[]};
