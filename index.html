@@ -322,6 +322,17 @@ footer{flex-shrink:0;padding:9px 12px 13px;background:rgba(17,17,17,0.98);
 .dbtn-close{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);
   border-radius:8px;color:var(--text2);font-size:12px;font-weight:800;padding:5px 11px;cursor:pointer;}
 
+/* Module drawers: separate the persistent navigation bar from scrollable content. */
+.overlay[id^="mod-"]>.drawer{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;min-height:0;overflow:hidden;padding:12px 14px max(12px,env(safe-area-inset-bottom));box-sizing:border-box}
+.overlay[id^="mod-"] .drawer-handle{flex-shrink:0;margin-bottom:8px}
+.overlay[id^="mod-"] .dheader{flex:0 0 auto;min-width:0;gap:8px;padding:0 0 10px;margin-bottom:0;border-bottom:1px solid rgba(255,255,255,.1);background:#161616}
+.overlay[id^="mod-"] .drawer-title{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.overlay[id^="mod-"] .dbtn-close{flex:0 0 auto;min-width:94px;min-height:44px;color:#e5e9ef;border:1px solid #838c98;background:#2c3036;touch-action:manipulation;white-space:nowrap;font-size:12px}
+.overlay[id^="mod-"] .dbtn-close:focus-visible{outline:2px solid #d5dce5;outline-offset:2px}
+.module-scroll-content{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 1px 5px}
+.module-return{width:100%;margin-top:14px;min-height:44px;border:1px solid #575f6b;background:#24282e;border-radius:8px;color:#dce4ed;font:800 12px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+@media(max-width:375px){.overlay[id^="mod-"] .drawer-title{font-size:11px}.overlay[id^="mod-"] .dbtn-close{min-width:84px;padding:5px 8px}}
+
 /* FORMS */
 .fg{margin-bottom:12px;}
 .fl{font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:5px;}
@@ -989,7 +1000,8 @@ button:not(.cb-close):not(.mini-close):hover,
 <!-- MODULE TAROT -->
 <div class="overlay" id="mod-tarot" onclick="overlayClose(event,'mod-tarot')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--gold)">TIRAGE DE TAROT</div><button class="dbtn-close" onclick="closeOverlay('mod-tarot')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--gold)">TIRAGE DE TAROT</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-tarot')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <div class="fg"><div class="fl">Jeu de tarot</div>
       <select id="tarot-deck" class="fsel" onchange="updateTarotDeck()">
         <option value="marseille">Tarot de Marseille (78 cartes)</option>
@@ -1006,13 +1018,16 @@ button:not(.cb-close):not(.mini-close):hover,
       <div style="font-size:10px;color:var(--text3);margin-top:5px" id="tarot-selection-info"></div>
     </div>
     <button id="btn-tarot-interpret" class="btn-primary" style="background:rgba(255,170,0,0.15);border-color:rgba(255,170,0,0.35);color:var(--gold);display:none" onclick="interpretTarot()">INTERPRETER CE TIRAGE</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-tarot')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE NUMEROLOGIE -->
 <div class="overlay" id="mod-numerologie" onclick="overlayClose(event,'mod-numerologie')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--purple)">NUMÉROLOGIE</div><button class="dbtn-close" onclick="closeOverlay('mod-numerologie')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--purple)">NUMÉROLOGIE</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-numerologie')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <div class="fg"><div class="fl">Prénom complet</div><input type="text" id="num-prenom" class="fi" placeholder="Marie-Claire"></div>
     <div class="fg"><div class="fl">Nom de famille (optionnel)</div><input type="text" id="num-nom" class="fi" placeholder="Dupont"></div>
     <div class="fg">
@@ -1032,13 +1047,16 @@ button:not(.cb-close):not(.mini-close):hover,
       <div class="num-badges" id="num-badges"></div>
     </div>
     <button class="btn-primary" style="background:rgba(204,68,255,0.15);border-color:rgba(204,68,255,0.35);color:var(--purple)" onclick="runNumerologie()">ANALYSER</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-numerologie')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE HOROSCOPE -->
 <div class="overlay" id="mod-horoscope" onclick="overlayClose(event,'mod-horoscope')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--yellow)">HOROSCOPE & ASCENDANT</div><button class="dbtn-close" onclick="closeOverlay('mod-horoscope')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--yellow)">HOROSCOPE & ASCENDANT</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-horoscope')">← RETOUR</button></div>
+    <div class="module-scroll-content">
 
     <div class="fg">
       <div class="fl">Date de naissance</div>
@@ -1108,13 +1126,16 @@ button:not(.cb-close):not(.mini-close):hover,
       </div>
     </div>
     <button class="btn-primary" style="background:rgba(255,208,0,0.12);border-color:rgba(255,208,0,0.3);color:var(--yellow)" onclick="runHoroscope()">GENERER HOROSCOPE & ASCENDANT</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-horoscope')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE ASTROLOGIE -->
 <div class="overlay" id="mod-astrologie" onclick="overlayClose(event,'mod-astrologie')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--cyan)">ASTROLOGIE APPROFONDIE</div><button class="dbtn-close" onclick="closeOverlay('mod-astrologie')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--cyan)">ASTROLOGIE APPROFONDIE</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-astrologie')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <div class="fg"><div class="fl">Date de naissance</div><input type="text" inputmode="numeric" autocomplete="off" id="astro-dob" class="fi" placeholder="15/03/1985" maxlength="10" oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020"></div>
     <div class="fg"><div class="fl">Heure de naissance (optionnel)</div><input type="text" id="astro-time" class="fi" inputmode="numeric" autocomplete="off" placeholder="14:15" maxlength="5" oninput="formatBirthTimeInput(this)"></div>
     <div class="fg"><div class="fl">Lieu de naissance (optionnel)</div><input type="text" id="astro-place" class="fi" placeholder="Paris, France"></div>
@@ -1128,13 +1149,16 @@ button:not(.cb-close):not(.mini-close):hover,
         <option value="forces">Forces et faiblesses natales</option>
       </select></div>
     <button class="btn-primary" style="background:rgba(0,207,255,0.12);border-color:rgba(0,207,255,0.3);color:var(--cyan)" onclick="runAstrologie()">GENERER L'ANALYSE ASTROLOGIQUE</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-astrologie')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE ANGE -->
 <div class="overlay" id="mod-ange" onclick="overlayClose(event,'mod-ange')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:#fff">MESSAGE DE L'ANGE GARDIEN</div><button class="dbtn-close" onclick="closeOverlay('mod-ange')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:#fff">MESSAGE DE L'ANGE GARDIEN</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-ange')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <p style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:14px">Message genere en lien avec la consultation en cours ou l'historique du client selectionne.</p>
     <div class="fg"><div class="fl">Orientation du message</div>
       <select id="ange-focus" class="fsel">
@@ -1146,13 +1170,16 @@ button:not(.cb-close):not(.mini-close):hover,
         <option value="courage">Force et courage</option>
       </select></div>
     <button class="btn-primary" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#fff" onclick="runAngeGardien()">RECEVOIR LE MESSAGE</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-ange')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE LIGNE DE LA MAIN -->
 <div class="overlay" id="mod-main" onclick="overlayClose(event,'mod-main')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--pink)">LECTURE DE LA MAIN</div><button class="dbtn-close" onclick="closeOverlay('mod-main')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--pink)">LECTURE DE LA MAIN</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-main')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <div id="main-vision-warning" style="display:none;background:rgba(255,136,0,0.08);border:1px solid rgba(255,136,0,0.2);border-radius:var(--r);padding:11px;font-size:12px;color:#ffaa66;line-height:1.6;margin-bottom:12px">
       La lecture d’image nécessite un modèle vision. Avec Groq, Qwen 3.8 27B est utilisé uniquement pour la photo, si disponible dans votre forfait.</div>
     <div class="fg"><div class="fl">Photo de la main du client</div>
@@ -1168,13 +1195,16 @@ button:not(.cb-close):not(.mini-close):hover,
         <option value="tete">Ligne de tete et intelligence</option>
       </select></div>
     <button class="btn-primary" style="background:rgba(255,51,153,0.15);border-color:rgba(255,51,153,0.3);color:var(--pink)" onclick="runLigneDeLaMain()">ANALYSER LA MAIN</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-main')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE PENDULE -->
 <div class="overlay" id="mod-pendule" onclick="overlayClose(event,'mod-pendule')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--teal)">PENDULE OUI / NON</div><button class="dbtn-close" onclick="closeOverlay('mod-pendule')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--teal)">PENDULE OUI / NON</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-pendule')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <div class="pendule-wrap">
       <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:4px">
         <div style="text-align:center">
@@ -1201,18 +1231,23 @@ button:not(.cb-close):not(.mini-close):hover,
       <div class="divider"></div>
       <div id="pendule-explanation" style="font-size:13px;line-height:1.7;color:var(--text2)"></div>
     </div>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-pendule')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
 <!-- MODULE ALERTES -->
 <div class="overlay" id="mod-alertes" onclick="overlayClose(event,'mod-alertes')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--red)">ANALYSE ET ALERTES</div><button class="dbtn-close" onclick="closeOverlay('mod-alertes')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--red)">ANALYSE ET ALERTES</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-alertes')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <p style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:14px">Analyse intelligente de la consultation : points de vigilance, incoherences, sujets a approfondir, recommandations.</p>
     <button class="btn-primary" style="background:rgba(255,68,0,0.15);border-color:rgba(255,68,0,0.3);color:var(--red)" onclick="runAlertes()">LANCER L'ANALYSE GLOBALE</button>
     <div id="alertes-result" style="display:none;margin-top:12px">
       <div class="divider"></div>
       <div id="alertes-content"></div>
+    </div>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-alertes')">← FERMER ET REVENIR</button>
     </div>
   </div>
 </div>
@@ -1245,7 +1280,8 @@ button:not(.cb-close):not(.mini-close):hover,
 <!-- MODULE COMPATIBILITE AMOUREUSE -->
 <div class="overlay" id="mod-compat" onclick="overlayClose(event,'mod-compat')">
   <div class="drawer"><div class="drawer-handle"></div>
-    <div class="dheader"><div class="drawer-title" style="color:var(--pink)">COMPATIBILITE AMOUREUSE</div><button class="dbtn-close" onclick="closeOverlay('mod-compat')">FERMER ✕</button></div>
+    <div class="dheader"><div class="drawer-title" style="color:var(--pink)">COMPATIBILITE AMOUREUSE</div><button type="button" class="dbtn-close" aria-label="Fermer et revenir à la consultation ou à l’accueil" onclick="closeOverlay('mod-compat')">← RETOUR</button></div>
+    <div class="module-scroll-content">
     <p style="font-size:11px;color:var(--text2);line-height:1.6;margin-bottom:14px">Analyse complete de la compatibilite entre deux personnes : astrologie, numerologie, affinites energetiques, obstacles et forces du couple.</p>
     <div style="display:flex;gap:8px;margin-bottom:4px">
       <div style="flex:1;background:rgba(255,51,153,0.06);border:1px solid rgba(255,51,153,0.2);border-radius:var(--r);padding:12px">
@@ -1291,6 +1327,8 @@ button:not(.cb-close):not(.mini-close):hover,
         <option value="reunion">Chances de reunion / reconciliation</option>
       </select></div>
     <button class="btn-primary" style="background:rgba(255,51,153,0.15);border-color:rgba(255,51,153,0.35);color:var(--pink)" onclick="runCompatibilite()">ANALYSER LA COMPATIBILITE</button>
+    <button type="button" class="module-return" onclick="closeOverlay('mod-compat')">← FERMER ET REVENIR</button>
+    </div>
   </div>
 </div>
 
@@ -4090,8 +4128,9 @@ function setSuggestionLoading(v){
   if(v){if(S.session?.suggestions?.length&&el.className==='')return;el.className='loading';el.textContent='Analyse IA en cours...';}
   else if(el.className==='loading'){el.className='ph';el.textContent='En attente d\'analyse...';}
 }
-function openOverlay(id){document.getElementById(id)?.classList.add('show');}
+function openOverlay(id){const el=document.getElementById(id);if(!el)return;const wasOpen=el.classList.contains('show');el.classList.add('show');if(!wasOpen&&id.startsWith('mod-')){const scroll=el.querySelector('.module-scroll-content');if(scroll)scroll.scrollTop=0;}}
 function closeOverlay(id){if(id==='rapport-overlay'&&S.currentReport?.recordOnly&&S.currentReport?.saving){toast('Enregistrement en cours, patientez un instant.','info');return;}document.getElementById(id)?.classList.remove('show');}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('.mini-overlay.show'))return;const module=[...document.querySelectorAll('.overlay[id^="mod-"].show')].pop();if(module){e.preventDefault();closeOverlay(module.id);}});
 function overlayClose(e,id){if(e.target.id===id)closeOverlay(id);}
 function miniClose(e,id){if(e.target.id===id)closeOverlay(id);}
 function toast(msg,type='ok'){
