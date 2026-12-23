@@ -313,7 +313,7 @@ footer{flex-shrink:0;padding:9px 12px 13px;background:rgba(17,17,17,0.98);
 #master-active:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #master-state{font-size:11px;line-height:1.45;color:#e0d1a7;flex:1;min-width:120px;overflow-wrap:anywhere}
 .master-buttons{display:flex;gap:5px;flex:0 0 auto}
-#consult-public-slot{flex:0 0 auto;background:#10171a;padding:3px 12px;text-align:center}#consult-public-slot[hidden],#btn-public-research[hidden]{display:none!important}#btn-consult-public{background:#192c33;border:1px solid #477f92;color:#c0edff;min-height:34px;padding:5px 16px;font-weight:800}#master-pause,#master-stop{padding:7px 12px;border:1px solid #9b8252;background:#302819;color:#f6dfa5}
+.footer-public{background:#192c33!important;border-color:#477f92!important;color:#c0edff!important}.footer-public[hidden]{display:none!important}.footer-public .fbt-label{color:#c0edff;font-size:8px}#fgroup-idle,#fgroup-active{flex-wrap:wrap}#master-storage{font-size:10px;color:#ffce85;line-height:1.4;margin-top:3px}#master-storage[hidden]{display:none!important}.master-preparing #rapport-display,.master-preparing #report-actions,.master-preparing #report-save-home{display:none!important}#master-pause,#master-stop{padding:7px 12px;border:1px solid #9b8252;background:#302819;color:#f6dfa5}
 #master-stop{border-color:#b56e67;background:#3b201e;color:#ffe1dc}
 #master-active .master-buttons{flex-wrap:wrap;justify-content:flex-end;max-width:100%}#master-consult button:disabled{opacity:.55;cursor:default}
 .master-results-card{border:1px solid #75633e}
@@ -555,7 +555,7 @@ button:not(.cb-close):not(.mini-close):hover,
 
 </style>
 <style>
-#btn-public-research{display:flex;align-items:center;justify-content:center;gap:8px;margin:17px auto 0;padding:12px 19px;width:min(290px,94%);min-height:44px;border:1px solid rgba(0,207,255,.55);border-radius:11px;background:rgba(0,207,255,.10);color:#c0edff;font:800 11px Inter,sans-serif;letter-spacing:.5px;cursor:pointer;}#btn-public-research:focus-visible,#public-research-overlay button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;}#public-research-overlay .drawer{max-width:720px;max-height:90dvh;}#public-research-overlay .dheader{position:sticky;top:0;z-index:5;background:#161616;padding:7px 0;gap:6px}#public-research-overlay .dbtn-close{min-height:44px;flex-shrink:0}.pr-source-choice{display:flex;gap:8px;align-items:flex-start;color:#cfebf3;font-size:12px;padding:8px 0}.pr-source-choice input{width:20px;height:20px;flex-shrink:0}.pr-consent[hidden],#pr-attach[hidden]{display:none!important} .pr-intro,.pr-muted{font-size:12px;line-height:1.55;color:#b8c2c9;} .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;} .pr-consent{display:flex;gap:10px;align-items:flex-start;padding:12px;margin:10px 0;border:1px solid rgba(0,207,255,.25);border-radius:10px;font-size:12px;line-height:1.6;color:#dae4e9;} .pr-consent input{width:20px;height:20px;flex-shrink:0;accent-color:#00b4e8;margin-top:3px;} .pr-section{margin:12px 0;border:1px solid rgba(0,207,255,.25);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.025);} .pr-section-head{padding:10px 12px;color:#bcecff;background:rgba(0,207,255,.08);font-size:12px;font-weight:800;display:flex;justify-content:space-between;gap:6px;align-items:center;} .pr-status{font-size:10px;color:#b8c2c9;font-weight:500;} .pr-card{padding:11px 12px;border-top:1px solid rgba(255,255,255,.08);line-height:1.55;} .pr-card strong{display:block;color:#f1f5f8;font-size:13px;font-weight:700;overflow-wrap:anywhere;} .pr-card p{color:#b8c2c9;font-size:11px;margin:5px 0;} .pr-card a{display:inline-block;padding:6px 0;color:#7fe3ff;font-size:12px;font-weight:700;text-decoration:underline;} .pr-overview{margin:12px 0;padding:14px;border:1px solid rgba(0,207,255,.55);border-radius:12px;background:linear-gradient(145deg,rgba(0,207,255,.10),rgba(255,255,255,.025));color:#edf4f7;font-size:13px;line-height:1.55}.pr-overview h3{margin:0 0 8px;font-size:14px;letter-spacing:.5px;color:#bcecff}.pr-overview h4{margin:12px 0 4px;color:#a6e3ff;font-size:11px;text-transform:uppercase;letter-spacing:.3px}.pr-overview p{margin:6px 0;color:#e3edf2;overflow-wrap:anywhere}.pr-overview ul{margin:5px 0 10px;padding-left:17px}.pr-overview li{margin:7px 0;overflow-wrap:anywhere}.pr-overview a{font-size:11px;color:#7fe3ff;display:inline-block;margin-left:5px;text-decoration:underline}.pr-overview .pr-note{font-size:11px;color:#c5d3d9;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}.pr-overview #pr-overview-body>.pr-candidate{font-size:16px;font-weight:800;color:#fff;margin:3px 0 7px}.pr-overview .pr-lead{font-size:14px;font-weight:650;line-height:1.55;color:#f5fbff}.pr-overview .pr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0}.pr-overview .pr-fact{background:rgba(0,0,0,.24);border:1px solid rgba(0,207,255,.16);border-radius:8px;padding:10px;overflow-wrap:anywhere}.pr-overview .pr-fact h4{margin:0 0 5px;color:#bcecff;font-size:11px}.pr-overview .pr-fact p{margin:3px 0;line-height:1.5}.pr-overview .pr-fact .pr-candidate{font-weight:650;color:#fff}.pr-overview .pr-caption{font-size:11px;color:#bacbd4}.pr-summary{border:1px solid rgba(255,208,0,.35);background:rgba(255,208,0,.06);color:#f5e2a2;font-size:12px;line-height:1.5;border-radius:10px;padding:10px;margin:12px 0;} .pr-links{display:grid;gap:7px;padding:9px 12px;} .pr-links a{border:1px solid rgba(255,255,255,.14);color:#bcecff;text-decoration:none;padding:9px;border-radius:7px;font-size:12px;font-weight:700;} .pr-links a:hover{background:rgba(0,207,255,.09);} @media(max-width:390px){.pr-grid{grid-template-columns:1fr;gap:0;}}
+#btn-public-research:focus-visible,#public-research-overlay button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;}#public-research-overlay .drawer{max-width:720px;max-height:90dvh;}#public-research-overlay .dheader{position:sticky;top:0;z-index:5;background:#161616;padding:7px 0;gap:6px}#public-research-overlay .dbtn-close{min-height:44px;flex-shrink:0}.pr-source-choice{display:flex;gap:8px;align-items:flex-start;color:#cfebf3;font-size:12px;padding:8px 0}.pr-source-choice input{width:20px;height:20px;flex-shrink:0}.pr-consent[hidden],#pr-attach[hidden]{display:none!important} .pr-intro,.pr-muted{font-size:12px;line-height:1.55;color:#b8c2c9;} .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;} .pr-consent{display:flex;gap:10px;align-items:flex-start;padding:12px;margin:10px 0;border:1px solid rgba(0,207,255,.25);border-radius:10px;font-size:12px;line-height:1.6;color:#dae4e9;} .pr-consent input{width:20px;height:20px;flex-shrink:0;accent-color:#00b4e8;margin-top:3px;} .pr-section{margin:12px 0;border:1px solid rgba(0,207,255,.25);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.025);} .pr-section-head{padding:10px 12px;color:#bcecff;background:rgba(0,207,255,.08);font-size:12px;font-weight:800;display:flex;justify-content:space-between;gap:6px;align-items:center;} .pr-status{font-size:10px;color:#b8c2c9;font-weight:500;} .pr-card{padding:11px 12px;border-top:1px solid rgba(255,255,255,.08);line-height:1.55;} .pr-card strong{display:block;color:#f1f5f8;font-size:13px;font-weight:700;overflow-wrap:anywhere;} .pr-card p{color:#b8c2c9;font-size:11px;margin:5px 0;} .pr-card a{display:inline-block;padding:6px 0;color:#7fe3ff;font-size:12px;font-weight:700;text-decoration:underline;} .pr-overview{margin:12px 0;padding:14px;border:1px solid rgba(0,207,255,.55);border-radius:12px;background:linear-gradient(145deg,rgba(0,207,255,.10),rgba(255,255,255,.025));color:#edf4f7;font-size:13px;line-height:1.55}.pr-overview h3{margin:0 0 8px;font-size:14px;letter-spacing:.5px;color:#bcecff}.pr-overview h4{margin:12px 0 4px;color:#a6e3ff;font-size:11px;text-transform:uppercase;letter-spacing:.3px}.pr-overview p{margin:6px 0;color:#e3edf2;overflow-wrap:anywhere}.pr-overview ul{margin:5px 0 10px;padding-left:17px}.pr-overview li{margin:7px 0;overflow-wrap:anywhere}.pr-overview a{font-size:11px;color:#7fe3ff;display:inline-block;margin-left:5px;text-decoration:underline}.pr-overview .pr-note{font-size:11px;color:#c5d3d9;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}.pr-overview #pr-overview-body>.pr-candidate{font-size:16px;font-weight:800;color:#fff;margin:3px 0 7px}.pr-overview .pr-lead{font-size:14px;font-weight:650;line-height:1.55;color:#f5fbff}.pr-overview .pr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0}.pr-overview .pr-fact{background:rgba(0,0,0,.24);border:1px solid rgba(0,207,255,.16);border-radius:8px;padding:10px;overflow-wrap:anywhere}.pr-overview .pr-fact h4{margin:0 0 5px;color:#bcecff;font-size:11px}.pr-overview .pr-fact p{margin:3px 0;line-height:1.5}.pr-overview .pr-fact .pr-candidate{font-weight:650;color:#fff}.pr-overview .pr-caption{font-size:11px;color:#bacbd4}.pr-summary{border:1px solid rgba(255,208,0,.35);background:rgba(255,208,0,.06);color:#f5e2a2;font-size:12px;line-height:1.5;border-radius:10px;padding:10px;margin:12px 0;} .pr-links{display:grid;gap:7px;padding:9px 12px;} .pr-links a{border:1px solid rgba(255,255,255,.14);color:#bcecff;text-decoration:none;padding:9px;border-radius:7px;font-size:12px;font-weight:700;} .pr-links a:hover{background:rgba(0,207,255,.09);} @media(max-width:390px){.pr-grid{grid-template-columns:1fr;gap:0;}}
 </style>
 </head>
 <body>
@@ -590,6 +590,7 @@ button:not(.cb-close):not(.mini-close):hover,
 <div id="master-consult" role="group" aria-label="Gestion de la consultation">
  <button type="button" class="master-open" id="master-open" onclick="masterOpen()">OUVRIR LA CONSULTATION</button>
  <div id="master-active" hidden><div id="master-state" aria-live="polite"></div><div class="master-buttons"><button type="button" id="master-pause" onclick="masterPause()">PAUSE</button><button type="button" id="master-stop" onclick="masterStop()">ARRÊTER</button></div></div>
+ <div id="master-storage" hidden role="status">Conservation temporaire : gardez cette page ouverte jusqu’à l’enregistrement.</div>
 </div>
 <!-- SESSION BAR -->
 <div id="session-bar">
@@ -626,7 +627,6 @@ button:not(.cb-close):not(.mini-close):hover,
     <div class="es-pgi">PGI</div>
     <div class="es-title">Prêt à la consultation</div>
     <div class="es-sub">Sélectionnez un client (optionnel), puis appuyez sur <strong>DÉMARRER LA CONSULTATION</strong>.</div>
-    <button id="btn-public-research" type="button" onclick="openPublicResearch()"><span aria-hidden="true">⌕</span> RECHERCHE PUBLIQUE</button>
   </div>
 <section id="listen-overlay" class="listen-inline" role="region" aria-labelledby="listen-title">
   <div class="listen-panel">
@@ -715,7 +715,6 @@ button:not(.cb-close):not(.mini-close):hover,
 </div>
 
 <!-- MODULES -->
-<div id="consult-public-slot" hidden><button type="button" class="mod-btn" id="btn-consult-public" onclick="openPublicResearch()"><span aria-hidden="true">⌕</span> RECHERCHE PUBLIQUE</button></div>
 <div id="module-strip">
   <div class="mod-strip-label" style="color:rgba(255,255,255,0.3)">MODULES VOYANCE</div>
   <button class="mod-btn mb-tarot" onclick="openModule('tarot')">TAROT</button>
@@ -745,6 +744,7 @@ button:not(.cb-close):not(.mini-close):hover,
     </button>
     <button class="fbtn" id="btn-clients-f" onclick="openClientOverlay()"><div class="fbt-label">CLIENTS</div></button>
     <button class="fbtn" id="btn-email-f" onclick="openEmailOverlay()"><div class="fbt-label">VOYANCE<br>EMAIL</div></button>
+    <button class="fbtn footer-public" id="btn-public-research" type="button" onclick="openPublicResearch()"><div class="fbt-label">RECHERCHE<br>PUBLIQUE</div></button>
     <button class="fbtn" id="btn-rapports-f" onclick="openRapportsOverlay()"><div class="fbt-label">RAPPORTS<br>& BILAN</div></button>
     <button class="fbtn" id="btn-raz-f" onclick="confirmClear()"><div class="fbt-label">EFFACER<br>SESSION</div></button>
   </div>
@@ -752,6 +752,7 @@ button:not(.cb-close):not(.mini-close):hover,
     <button class="fbtn" id="btn-force-f" onclick="forceSuggest()" disabled><div class="fbt-label" style="color:var(--green)">SUGGÉRER<br>MAINTENANT</div></button>
     <button class="fbtn" id="btn-clients-fa" onclick="openClientOverlay()" style="background:rgba(204,68,255,0.1);border:1px solid rgba(204,68,255,0.2)"><div class="fbt-label" style="color:var(--purple)">CLIENTS</div></button>
     <button class="fbtn" id="btn-email-fa" onclick="openEmailOverlay()" style="background:rgba(0,255,204,0.1);border:1px solid rgba(0,255,204,0.2)"><div class="fbt-label" style="color:var(--teal)">VOYANCE<br>EMAIL</div></button>
+    <button class="fbtn footer-public" id="btn-consult-public" type="button" onclick="openPublicResearch()" hidden><div class="fbt-label">RECHERCHE<br>PUBLIQUE</div></button>
     <button class="fbtn" id="btn-rapports-fa" onclick="openRapportsOverlay()" style="background:rgba(255,208,0,0.1);border:1px solid rgba(255,208,0,0.2)"><div class="fbt-label" style="color:var(--yellow)">RAPPORTS<br>& BILAN</div></button>
     <button class="fbtn" id="btn-raz-fa" onclick="confirmClear()" style="background:rgba(255,255,255,0.04);border:1px solid var(--border)"><div class="fbt-label" style="color:var(--text3)">EFFACER<br>SESSION</div></button>
   </div>
@@ -933,11 +934,11 @@ button:not(.cb-close):not(.mini-close):hover,
         <div class="fg"><label class="fl" for="rp-client">Fiche client existante ou nouvelle</label><select class="fsel" id="rp-client" onchange="applyReportClientChoice()"><option value="">Nouvelle fiche</option></select></div>
         <div class="pr-grid"><div class="fg"><label class="fl" for="rp-first">Prénom</label><input id="rp-first" class="fi" type="text" maxlength="80" autocomplete="off"></div><div class="fg"><label class="fl" for="rp-last">Nom</label><input id="rp-last" class="fi" type="text" maxlength="80" autocomplete="off"></div></div>
         <div class="fg"><label class="fl" for="rp-dob">Date de naissance (facultative)</label><input id="rp-dob" type="text" class="fi" maxlength="10" inputmode="numeric" placeholder="JJ/MM/AA ou AAAA" oninput="formatDOBInput(this)" onblur="finishDOBInput(this)" title="Année sur 2 ou 4 chiffres : 65 → 1965, 20 → 2020"></div>
-        <div id="listen-report-save-slot"></div>
+        <div id="listen-report-save-slot"></div><button id="rp-cloud-connect" class="btn-secondary" type="button" onclick="masterOpenCloudSetup()" hidden>CONNECTER CLOUDFLARE</button>
         <div id="rp-save-status" role="status" style="font-size:12px;line-height:1.55;color:#d4c6de">Le rapport peut être rattaché à une fiche existante ou à une nouvelle fiche.</div>
       </section>
       <div class="report-display" id="rapport-display"></div>
-      <div style="display:flex;gap:7px;margin-top:10px">
+      <div id="report-actions" style="display:flex;gap:7px;margin-top:10px">
         <button class="btn-primary" style="background:rgba(0,255,204,0.12);border-color:rgba(0,255,204,0.3);color:var(--teal)" onclick="copyReport()">COPIER LE RAPPORT</button>
         <button class="btn-primary" style="background:rgba(255,208,0,0.1);border-color:rgba(255,208,0,0.25);color:var(--yellow)" onclick="downloadReport()">TELECHARGER</button>
       </div>
@@ -1541,13 +1542,14 @@ function toastAIStorage(status){
   else if(status==='session')toast('Clé utilisable dans cet onglet pour cette session seulement.','warn');
   else toast('Clé utilisable jusqu’à la fermeture ou l’actualisation de cette page.','warn');
 }
+let liveCloudConnection=null;
 const cfg={
   get provider(){return aiSettings?.provider||ls('ma_provider')||'groq';},
   get apiKey(){return aiSettings?aiSettings.apiKey:(ls('ma_apikey')||'');},
   get model(){return resolveAIModel(this.provider,aiSettings?aiSettings.model:ls('ma_model'));},
   get customUrl(){return ls('ma_custom_url')||'';},
-  get workerUrl(){return ls('ma_worker_url')||'';},
-  get workerToken(){return ls('ma_worker_token')||'';},
+  get workerUrl(){return liveCloudConnection?.url??(ls('ma_worker_url')||'');},
+  get workerToken(){return liveCloudConnection?.token??(ls('ma_worker_token')||'');},
   get sysPrompt(){return ls('ma_sys_prompt')||DEFAULT_SYSTEM_PROMPT;},
   get extra(){return ls('ma_extra')||'';},
   get services(){return ls('ma_services')||DEFAULT_SERVICES;},
@@ -1585,28 +1587,31 @@ function createSession(){
 
 /* Consultation maître : journal indépendant de la sélection d'un client et des deux micros. */
 const MASTER_KEY='ma_master_consult_v1';
-const M={phase:'idle',draft:null,epoch:0,transition:false,resumeMode:null};
+const M={phase:'idle',draft:null,epoch:0,transition:false,resumeMode:null,storage:'local',preparedId:null,cloudSetup:false};
 function masterOwns(){return !!M.draft;}
 function masterCaptures(){return M.phase==='active'&&!!M.draft;}
 function masterLegacyCapture(){return !masterOwns()||masterCaptures();}
 function masterStamp(){return M.epoch;}
 function masterValid(stamp){return stamp===M.epoch;}
-function masterStore(){if(!M.draft)return false;const ok=writeLocalVerified(MASTER_KEY,JSON.stringify(M.draft));if(!ok)toast('Brouillon de consultation non sauvegardé. Gardez cette page ouverte.','warn');return ok;}
+function draftStorageWrite(key,value){if(writeLocalVerified(key,value)){try{sessionStorage.removeItem(key);}catch(e){}return 'local';}try{sessionStorage.setItem(key,value);if(sessionStorage.getItem(key)===value)return 'session';}catch(e){}return 'memory';}
+function draftStorageRead(key){let a=null,b=null;try{a=JSON.parse(ls(key)||'null');}catch(e){}try{b=JSON.parse(sessionStorage.getItem(key)||'null');}catch(e){}return b&&(!a||Number(b.storageRev||0)>=Number(a.storageRev||0))?b:a;}
+function draftStorageRemove(key){try{localStorage.removeItem(key);}catch(e){}try{sessionStorage.removeItem(key);}catch(e){}}
+function masterStore(){if(!M.draft)return false;M.draft.storageRev=Math.max(Date.now(),(M.draft.storageRev||0)+1);M.storage=draftStorageWrite(MASTER_KEY,JSON.stringify(M.draft));const notice=document.getElementById('master-storage');if(notice){notice.hidden=M.storage!=='memory'||M.phase==='ready'||M.phase==='ending';}return M.storage!=='memory';}
+if(typeof window.addEventListener==='function')window.addEventListener('beforeunload',e=>{if(M.draft&&M.storage==='memory'){e.preventDefault();e.returnValue='';}});
 function masterRefresh(){
  const active=document.getElementById('master-active'),open=document.getElementById('master-open'),pause=document.getElementById('master-pause'),stop=document.getElementById('master-stop'),status=document.getElementById('master-state');
  if(!active)return;open.hidden=masterOwns();active.hidden=!masterOwns();
- const researchSlot=document.getElementById('consult-public-slot');if(researchSlot)researchSlot.hidden=!M.draft||!['active','paused'].includes(M.phase);const homeResearch=document.getElementById('btn-public-research');if(homeResearch)homeResearch.hidden=masterOwns();
+ const allowed=!M.draft||['active','paused'].includes(M.phase);document.getElementById('btn-public-research').hidden=!allowed;document.getElementById('btn-consult-public').hidden=!M.draft||!allowed;document.getElementById('master-storage').hidden=!M.draft||M.storage!=='memory'||!['active','paused','pausing'].includes(M.phase);
  if(!M.draft)return;
  const name=M.draft.clientName||'Client à identifier';
  status.textContent=(M.phase==='active'?'CONSULTATION OUVERTE · ':M.phase==='paused'?'EN PAUSE · rien n’est ajouté · ':M.phase==='ready'?'CONSULTATION TERMINÉE · en attente d’enregistrement · ':'FINALISATION · ')+name+' · '+M.draft.entries.length+' résultat(s)';
- const research=document.getElementById('consult-public-slot');if(research)research.hidden=!['active','paused'].includes(M.phase);
  pause.hidden=M.phase==='ready'||M.phase==='ending';pause.disabled=M.transition;pause.textContent=M.phase==='paused'?'REPRENDRE':'PAUSE';
  stop.disabled=M.transition;stop.textContent=M.phase==='ready'?'ENREGISTRER':'ARRÊTER';
 }
 function masterRestore(){
- try{const x=JSON.parse(ls(MASTER_KEY)||'null');if(!x||!String(x.id).startsWith('sess_listen_master_')||!Array.isArray(x.entries)||!Array.isArray(x.segments))return;
+ try{const x=draftStorageRead(MASTER_KEY);if(!x||!String(x.id).startsWith('sess_listen_master_')||!Array.isArray(x.entries)||!Array.isArray(x.segments))return;
   M.draft=x;M.phase=x.endedAt?'ready':'paused';M.epoch++;if(!x.endedAt&&!x.pauseStart)x.pauseStart=x.lastAt||Date.now();x.interrupted=true;masterRefresh();
-  const saved=JSON.parse(ls(LISTEN_DRAFT_KEY)||'null');if(saved&&!saved.master&&x.segments.some(v=>v.id===saved.id)){const v=x.segments.find(v=>v.id===saved.id);if(String(saved.transcript||'').length>String(v.transcript||'').length)v.transcript=saved.transcript;if(masterStore())try{localStorage.removeItem(LISTEN_DRAFT_KEY);}catch(e){}}
+  const saved=draftStorageRead(LISTEN_DRAFT_KEY);if(saved&&!saved.master&&x.segments.some(v=>v.id===saved.id)){const v=x.segments.find(v=>v.id===saved.id);if(String(saved.transcript||'').length>String(v.transcript||'').length)v.transcript=saved.transcript;if(masterStore())draftStorageRemove(LISTEN_DRAFT_KEY);}
   if(x.clientId){const c=localClient(x.clientId)||allClients.find(c=>c.id===x.clientId);if(c){S.activeClient=c;updateClientBanner();}}
  }catch(e){}
 }
@@ -1615,7 +1620,7 @@ function masterOpen(){
  if(S.session&&!S.session.endTime||S.listening||S.stopping||S.processing||S.reportGenerating||listenBusy()||L.draft||S.currentReport&&!S.currentReport.readOnly&&!S.currentReport.savedToClient){toast('Terminez et enregistrez la consultation ou le rapport actuel avant d’en ouvrir une nouvelle.','warn');return;}
  if(listenPanelOpen())listenHidePanel();
  S.session=null;S.currentReport=null;S.liveEpoch++;cancelLiveSuggestion();resetLiveDisplay();masterClearModuleFields();document.getElementById('empty-state').style.display='';document.getElementById('transcript-card').style.display='none';document.getElementById('suggestion-card').style.display='none';
- M.epoch++;M.phase='active';M.transition=false;M.resumeMode=null;
+ M.epoch++;M.phase='active';M.transition=false;M.resumeMode=null;M.storage='local';M.preparedId=null;M.cloudSetup=false;
  const c=S.activeClient;const now=Date.now();
  M.draft={id:'sess_listen_master_'+now+'_'+Math.random().toString(36).slice(2,9),startedAt:now,endedAt:null,pausedMs:0,pauseStart:null,clientId:c?.id||null,clientName:c?.name||'',clientBirthdate:c?.birthdate||'',entries:[],segments:[],lastAt:now};
  masterStore();masterRefresh();toast('Consultation ouverte. Activez un micro uniquement avec l’accord des participants.','ok');
@@ -1654,7 +1659,7 @@ async function masterPause(){
  }
 }
 function masterFinishGold(sess){masterVoice('doré',sess.id,sess.transcript,sess.startTime,sess.endTime);S.session=null;S.liveEpoch++;cancelLiveSuggestion();masterRefresh();if(M.phase==='active')toast('Micro doré arrêté. La consultation reste ouverte.','info');}
-function masterFinishSilver(d){if(d.interrupted||d.hadInterim)M.draft.interrupted=true;masterVoice('argenté',d.id,d.transcript,d.startedAt,d.endedAt);if(!masterStore()){L.phase='ended';L.warning='Brouillon conservé : enregistrement local de la consultation impossible.';listenRefresh();return;}listenRemoveDraft(d.id);listenHidePanel();clearInterval(L.timer);L.timer=null;masterRefresh();if(M.phase==='active')toast('Micro argenté arrêté. La consultation reste ouverte.','info');}
+function masterFinishSilver(d){if(d.interrupted||d.hadInterim)M.draft.interrupted=true;masterVoice('argenté',d.id,d.transcript,d.startedAt,d.endedAt);const backed=masterStore();listenRemoveDraft(d.id,!backed);listenHidePanel();clearInterval(L.timer);L.timer=null;masterRefresh();if(M.phase==='active')toast('Micro argenté arrêté. La consultation reste ouverte.','info');}
 function masterDraftForReport(){
  const m=M.draft;if(!m)return null;
  const spoken=listenFlowText(m.segments.filter(v=>String(v.transcript||'').trim()).map(v=>v.transcript.trim()).join('\n\n'));
@@ -1670,11 +1675,17 @@ async function masterStop(){
  try{
   if(S.session&&!S.session.endTime)await stopConsultation();
   if(L.draft&&!L.draft.master){if(!L.draft.endedAt)await stopListenOnly();else masterFinishSilver(L.draft);}
-  if(L.draft&&!L.draft.master){M.transition=false;toast('Brouillon encore présent. Réessayez la fermeture.','warn');M.phase='paused';M.draft.endedAt=null;masterStore();masterRefresh();closeOverlay('rapport-overlay');return;}
+  if(L.draft&&!L.draft.master){await listenStopMic();L.draft.endedAt=M.draft.endedAt;masterFinishSilver(L.draft);}
   M.phase='ready';M.transition=false;M.resumeMode=null;masterStore();masterRefresh();await masterShowFinal();
- }catch(e){M.phase='ready';M.transition=false;masterStore();masterRefresh();closeOverlay('rapport-overlay');toast('Consultation conservée ; réessayez l’enregistrement.','warn');}
+ }catch(e){M.draft.interrupted=true;if(L.draft&&!L.draft.master){try{await listenStopMic();}catch(err){}masterFinishSilver(L.draft);}M.phase='ready';M.transition=false;masterStore();masterRefresh();await masterShowFinal();}
 }
-function masterReportLoading(message){document.getElementById('rapport-title').textContent='DOSSIER DE CONSULTATION';const box=document.getElementById('rapport-loading');box.textContent=message||'Préparation du dossier…';box.style.display='block';document.getElementById('rapport-content').style.display='none';openOverlay('rapport-overlay');}
+function masterOpenCloudSetup(){if(M.phase!=='ready'||!M.draft||S.currentReport?.saving)return;M.cloudSetup=true;closeOverlay('rapport-overlay');openSettingsDrawer();}
+function masterReportLoading(message){
+ document.getElementById('rapport-title').textContent='FICHE CLIENT · CONSULTATION TERMINÉE';
+ const box=document.getElementById('rapport-loading'),content=document.getElementById('rapport-content');box.textContent=message||'Préparation du dossier…';box.style.display='block';content.style.display='block';content.classList.add('master-preparing');
+ if(M.preparedId!==M.draft?.id){prepareReportIdentity({recordOnly:true,session:{clientId:M.draft?.clientId,clientName:M.draft?.clientName,clientBirthdate:M.draft?.clientBirthdate}});M.preparedId=M.draft?.id;if(M.draft?.researchSubject&&!M.draft.clientId){document.getElementById('rp-first').value=M.draft.researchSubject.first;document.getElementById('rp-last').value=M.draft.researchSubject.last;}}
+ document.getElementById('btn-save-rapport').disabled=true;document.getElementById('rp-cloud-connect').hidden=true;document.getElementById('rp-save-status').textContent='Renseignez l’identité maintenant. L’enregistrement sera disponible dès que le compte rendu sera prêt.';openOverlay('rapport-overlay');
+}
 function masterDiscardEmpty(){if(M.phase!=='ready'||!M.draft||M.draft.entries.length||M.draft.segments.some(v=>String(v.transcript||'').trim())||M.draft.saveAttempted)return;masterReset(false);}
 function masterDiscardUnsaved(){if(M.phase!=='ready'||!M.draft||M.draft.saveAttempted||S.currentReport?.saving)return;if(!confirm('Fermer et supprimer uniquement ce brouillon non enregistré ? Aucun dossier déjà enregistré ne sera modifié.'))return;masterReset(false);}
 async function masterShowFinal(){
@@ -1703,7 +1714,7 @@ function masterClearModuleFields(){
 }
 function masterReset(confirmed=true){
  const id=M.draft?.id;if(S.currentReport)S.currentReport.saving=false;M.epoch++;M.phase='idle';M.transition=false;M.resumeMode=null;M.draft=null;
- try{localStorage.removeItem(MASTER_KEY);}catch(e){}
+ draftStorageRemove(MASTER_KEY);draftStorageRemove(LISTEN_DRAFT_KEY);M.storage='local';M.preparedId=null;M.cloudSetup=false;document.getElementById('rapport-content').classList.remove('master-preparing');
  if(L.draft?.id===id)listenRemoveDraft(id);
  closeOverlay('rapport-overlay');clearAll();masterClearModuleFields();masterRefresh();toast(confirmed?'Consultation enregistrée dans Cloudflare. Prêt pour une nouvelle consultation.':'Brouillon fermé, aucun dossier créé.','ok');
 }
@@ -2082,10 +2093,10 @@ function listenIsRecord(x){return String(x?.sessionId||x?.id||'').startsWith('se
 function consultationsForAI(client){return (client?.consultations||[]).filter(x=>!listenIsRecord(x));}
 function listenReadDraft(){
  if(L.draft)return L.draft;
- try{const x=JSON.parse(ls(LISTEN_DRAFT_KEY)||'null');
+ try{const x=draftStorageRead(LISTEN_DRAFT_KEY);
   if(x&&typeof x.id==='string'&&x.id.startsWith('sess_listen_')&&typeof x.transcript==='string'&&Number.isFinite(x.startedAt)){
    const archived=localArray('ma_reports').find(r=>r.sessionId===x.id&&r.clientId);
-   if(!x.master&&archived&&localClient(archived.clientId)?.consultations?.some(c=>c.sessionId===x.id)){try{localStorage.removeItem(LISTEN_DRAFT_KEY);}catch(e){}return null;}
+   if(!x.master&&archived&&localClient(archived.clientId)?.consultations?.some(c=>c.sessionId===x.id)){draftStorageRemove(LISTEN_DRAFT_KEY);return null;}
    L.draft=x;delete x._speechTail;x.transcript=listenFlowText(x.transcript)+(x.transcript.trim()?' ':'');L.phase=x.endedAt?(Array.isArray(x.sections)&&x.reportFormat===LISTEN_REPORT_FORMAT?'ready':'ended'):'paused';
    L.warning=x.endedAt?'Brouillon récupéré sur cet appareil.':'Écoute interrompue ; la transcription reconnue a été récupérée.';
   }
@@ -2095,12 +2106,12 @@ function listenReadDraft(){
 function listenStore(){
  if(!L.draft)return false;
  const d={...L.draft,elapsedMs:(L.draft.elapsedMs||0)+(L.activeAt?Math.max(0,Date.now()-L.activeAt):0)};delete d._speechTail;
- L.localOK=writeLocalVerified(LISTEN_DRAFT_KEY,JSON.stringify(d));if(masterOwns()&&!d.master)masterVoice('argenté',d.id,d.transcript,d.startedAt,d.endedAt);
+ L.draft.storageRev=Math.max(Date.now(),(L.draft.storageRev||0)+1);d.storageRev=L.draft.storageRev;L.localOK=draftStorageWrite(LISTEN_DRAFT_KEY,JSON.stringify(d))!=='memory';if(masterOwns()&&!d.master)masterVoice('argenté',d.id,d.transcript,d.startedAt,d.endedAt);
  return L.localOK;
 }
-function listenRemoveDraft(id){
+function listenRemoveDraft(id,keepBackup=false){
  if(L.draft?.id!==id)return;
- listenInvalidateManual();try{localStorage.removeItem(LISTEN_DRAFT_KEY);}catch(e){}
+ listenInvalidateManual();if(!keepBackup)draftStorageRemove(LISTEN_DRAFT_KEY);
  L.draft=null;L.phase='idle';L.warning='';L.interim='';L.localOK=true;listenRefresh();
 }
 function listenElapsed(){
@@ -2130,8 +2141,8 @@ function listenRefresh(){
  listenEl('listen-transcript').textContent=tail?(tail.length>9000?'… (transcription intégrale conservée)\n'+tail.slice(-9000):tail):'En attente de parole…';
  listenEl('listen-transcript').scrollTop=listenEl('listen-transcript').scrollHeight;
  listenEl('listen-interim').textContent=L.interim||'';
- const status=[d?('Brouillon : '+(L.localOK?'conservé sur cet appareil':'stockage local indisponible — gardez cette page ouverte')):'',L.warning].filter(Boolean).join('\n');
- listenEl('listen-draft-status').textContent=status;
+ const status=[d&&!masterOwns()&&!L.localOK?'Conservation temporaire : gardez cette page ouverte jusqu’à l’enregistrement.':'',L.warning].filter(Boolean).join('\n');
+ listenEl('listen-draft-status').textContent=status;listenEl('listen-draft-status').hidden=!status;
  if(listenPanelOpen()&&!S.processing&&!S.listening)listenRestoreStatus();
 }
 function openListenOnly(){
@@ -2435,8 +2446,12 @@ function showListenReport(){
  document.getElementById('rapport-title').textContent=d.master?'COMPTE RENDU DE CONSULTATION':'COMPTE RENDU D’ÉCOUTE';
  document.getElementById('rapport-display').innerHTML=listenReportHTML(report);
  document.getElementById('rapport-loading').style.display='none';document.getElementById('rapport-content').style.display='block';
- prepareReportIdentity(report);if(d.master&&d.researchSubject&&!report.session.clientId){document.getElementById('rp-first').value=d.researchSubject.first;document.getElementById('rp-last').value=d.researchSubject.last;}
- document.getElementById('rp-save-status').textContent=d.master?(M.draft?.saveAttempted?'Synchronisation en attente. Réessayez sans recréer de fiche.':'Indiquez le nom et le prénom, ou choisissez une fiche. L’application revient à zéro après confirmation Cloudflare.'):'Indiquez le prénom et le nom, ou sélectionnez une fiche existante. Le brouillon reste local avant cet enregistrement.';
+ const preserved=d.master&&M.preparedId===d.id?Object.fromEntries(['rp-first','rp-last','rp-dob','rp-client'].map(id=>[id,document.getElementById(id).value])):null;
+ document.getElementById('rapport-content').classList.remove('master-preparing');prepareReportIdentity(report);
+ if(preserved){for(const [id,value] of Object.entries(preserved))document.getElementById(id).value=value;}
+ else if(d.master&&d.researchSubject&&!report.session.clientId){document.getElementById('rp-first').value=d.researchSubject.first;document.getElementById('rp-last').value=d.researchSubject.last;}
+ if(d.master){M.preparedId=d.id;document.getElementById('rapport-title').textContent='FICHE CLIENT · CONSULTATION TERMINÉE';document.getElementById('rp-cloud-connect').hidden=!!cfg.workerToken;}
+ document.getElementById('rp-save-status').textContent=d.master?(M.draft?.saveAttempted?'Synchronisation en attente. Réessayez sans recréer de fiche.':(M.storage==='memory'?'Dossier conservé à l’écran. Ne rechargez pas avant l’enregistrement. ':'')+'Indiquez le prénom et le nom, puis enregistrez. Retour à l’accueil après confirmation Cloudflare.'):'Indiquez le prénom et le nom, ou sélectionnez une fiche existante. Le brouillon reste local avant cet enregistrement.';
  clearInterval(L.timer);L.timer=null;listenHidePanel();openOverlay('rapport-overlay');
 }
 document.addEventListener('visibilitychange',()=>{
@@ -3168,7 +3183,7 @@ function tarotNorm(s){return String(s||'').normalize('NFD').replace(/\p{M}/gu,''
 function tarotLocalMeaning(card){
  const n=tarotNorm(card);if(TAROT_MAJOR_SYMBOLS[n])return TAROT_MAJOR_SYMBOLS[n];
  const m=n.match(/^(as|\d+|valet|cavalier|reine|roi) de (batons|baguettes|epees|coupes|deniers|pentacles|disques)$/);
- if(m){const suit={batons:'l’élan et les initiatives',baguettes:'l’élan et les initiatives',epees:'les idées et le discernement',coupes:'les émotions et les relations',deniers:'les ressources et le quotidien',pentacles:'les ressources et le quotidien',disques:'les ressources et le quotidien'}[m[2]];const rank={as:'un commencement',2:'une décision ou un équilibre',3:'un développement',4:'un cadre à consolider',5:'un ajustement',6:'un rééquilibrage',7:'une réflexion avant d’agir',8:'un mouvement ou un effort',9:'une étape de maturation',10:'un bilan de cycle',valet:'une découverte',cavalier:'une mise en mouvement',reine:'une attitude de compréhension',roi:'une responsabilité'}[m[1]]||'une piste à explorer';return rank+' dans le domaine de '+suit;}
+ if(m){const suit={batons:'l’élan et les initiatives',baguettes:'l’élan et les initiatives',epees:'les idées et le discernement',coupes:'les émotions et les relations',deniers:'les ressources et le quotidien',pentacles:'les ressources et le quotidien',disques:'les ressources et le quotidien'}[m[2]];const rank={as:'un commencement',2:'une décision ou un équilibre',3:'un développement',4:'un cadre à consolider',5:'un ajustement',6:'un rééquilibrage',7:'une réflexion avant d’agir',8:'un mouvement ou un effort',9:'une étape de maturation',10:'un bilan de cycle',valet:'une découverte',cavalier:'une mise en mouvement',reine:'une attitude de compréhension',roi:'une responsabilité'}[m[1]]||'une piste à explorer';return rank+' ; thème symbolique : '+suit;}
  return 'le symbole nommé par cette carte, à explorer avec le consultant sans lui attribuer un fait ou une certitude';
 }
 function tarotLocalReading(cards,spread){
@@ -3631,7 +3646,7 @@ async function runFreeText(){
 function reportIdentityParts(c){const n=String(c?.name||'').trim().split(/\s+/);return {first:c?.firstName||n.shift()||'',last:c?.lastName||n.join(' '),dob:c?.birthdate||''};}
 function fillReportIdentity(c){const p=reportIdentityParts(c);document.getElementById('rp-first').value=p.first;document.getElementById('rp-last').value=p.last;document.getElementById('rp-dob').value=p.dob;}
 function applyReportClientChoice(){const id=document.getElementById('rp-client').value;if(!id){fillReportIdentity(null);return;}fillReportIdentity(localClient(id)||allClients.find(c=>c.id===id)||null);}
-function prepareReportIdentity(report){const sec=document.getElementById('rapport-no-client'),select=document.getElementById('rp-client'),btn=document.getElementById('btn-save-rapport');const slot=document.getElementById(report?.recordOnly?'listen-report-save-slot':'report-save-home');if(slot&&btn.parentElement!==slot)slot.appendChild(btn);if(!report||report.readOnly){sec.style.display='none';btn.style.display='none';return;}
+function prepareReportIdentity(report){document.getElementById('rp-cloud-connect').hidden=true;const sec=document.getElementById('rapport-no-client'),select=document.getElementById('rp-client'),btn=document.getElementById('btn-save-rapport');const slot=document.getElementById(report?.recordOnly?'listen-report-save-slot':'report-save-home');if(slot&&btn.parentElement!==slot)slot.appendChild(btn);if(!report||report.readOnly){sec.style.display='none';btn.style.display='none';return;}
  sec.style.display='block';btn.style.display='block';btn.disabled=false;btn.textContent='ENREGISTRER DANS L’APPLICATION';const sess=report.session;const bound=sess.clientId;const target=bound?(S.activeClient?.id===bound?S.activeClient:localClient(bound)||allClients.find(c=>c.id===bound)||{name:sess.clientName,id:bound}):null;
  select.replaceChildren();const create=document.createElement('option');create.value='';create.textContent='Nouvelle fiche client';select.appendChild(create);
  const add=(arr)=>{const found=new Set([...select.options].map(x=>x.value));for(const c of arr){if(!c?.id||found.has(c.id))continue;const o=document.createElement('option');o.value=c.id;o.textContent=c.name||'Fiche client';select.appendChild(o);found.add(c.id);}};
@@ -3761,7 +3776,8 @@ async function saveReportToClient(){
  if(dob&&!parseDOBText(dob)){toast('Vérifiez la date de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
  if(report.listenDraft?.master&&M.draft?.researchSubject&&prNormalize(first+' '+last)!==prNormalize(M.draft.researchSubject.first+' '+M.draft.researchSubject.last)){toast('Les références publiques concernent une autre identité. Corrigez le nom ou retirez les références du brouillon.','warn');return;}
  if(sess.clientId&&selected!==sess.clientId){toast('Ce rapport est déjà associé à une autre fiche.','warn');return;}
- report.saving=true;btn.disabled=true;status.textContent='Enregistrement en cours…';const isMaster=!!report.listenDraft?.master;
+ const isMaster=!!report.listenDraft?.master;if(isMaster&&!cfg.workerToken){status.textContent='Connectez Cloudflare pour sauvegarder cette fiche sur tous vos appareils. Le dossier reste à l’écran.';document.getElementById('rp-cloud-connect').hidden=false;return;}
+ report.saving=true;btn.disabled=true;status.textContent='Enregistrement en cours…';
  try{
   await report.archivePromise;
   if(S.currentReport!==report)return;
@@ -3772,7 +3788,7 @@ async function saveReportToClient(){
   }else{
    report.pendingNewClientId=report.pendingNewClientId||(isMaster?M.draft?.pendingClientId:null)||newClientId();if(isMaster&&M.draft){M.draft.pendingClientId=report.pendingNewClientId;masterStore();}
    const saved=await persistNewClient({id:report.pendingNewClientId,name:first+' '+last,firstName:first,lastName:last,birthdate:dob,phone:'',profile:'',notes:'',sign:dob?getSignFromDate(dob):''});
-   if(!saved){toast('Impossible de créer la fiche. Rapport conservé.','err');return;}target=saved.client;
+   if(!saved){status.textContent='La fiche n’a pas été sauvegardée. Vérifiez la connexion Cloudflare ; le dossier reste affiché.';if(isMaster)document.getElementById('rp-cloud-connect').hidden=false;return;}target=saved.client;
   }
   if(S.currentReport!==report)return;
   sess.clientId=target.id;sess.clientName=[first,last].filter(Boolean).join(' ');sess.clientBirthdate=dob;S.activeClient=target;updateClientBanner();
@@ -3788,7 +3804,7 @@ async function saveReportToClient(){
   if(remote?.cid){Object.assign(item,remote,{_cloudPending:false});writeLocalVerified(key,JSON.stringify(lc));}
   report.savedToClient=true;Object.assign(target,lc);if(S.activeClient?.id===target.id)renderConsultHistory();
   const archive=await autoSaveReport();const synced=!!remote?.cid&&archive?.synced;
-  if(isMaster){const verified=await masterCloudConfirmed(report,target,payload);if(verified){report.savedToClient=true;status.textContent='✓ Fiche et rapport relus dans Cloudflare.';masterReset();return;}report.savedToClient=false;item._cloudPending=true;writeLocalVerified(key,JSON.stringify(lc));M.draft.saveAttempted=true;masterStore();status.textContent=(local||archive?.local?'Dossier préservé sur cet appareil. ':'Dossier conservé à l’écran, ne rechargez pas. ')+'Cloudflare non confirmé : fermez le rapport si nécessaire, connectez Cloudflare dans Paramètres, puis cliquez sur ENREGISTRER en haut. Aucune nouvelle fiche à créer.';toast('Cloudflare non confirmé. Le dossier reste ouvert.','warn');return;}
+  if(isMaster){const verified=await masterCloudConfirmed(report,target,payload);if(verified){report.savedToClient=true;status.textContent='✓ Fiche et rapport relus dans Cloudflare.';masterReset();return;}report.savedToClient=false;item._cloudPending=true;writeLocalVerified(key,JSON.stringify(lc));M.draft.saveAttempted=true;masterStore();document.getElementById('rp-cloud-connect').hidden=false;status.textContent=(local||archive?.local?'Dossier préservé sur cet appareil. ':'Dossier conservé à l’écran, ne rechargez pas. ')+'Cloudflare non confirmé : fermez le rapport si nécessaire, connectez Cloudflare dans Paramètres, puis cliquez sur ENREGISTRER en haut. Aucune nouvelle fiche à créer.';toast('Cloudflare non confirmé. Le dossier reste ouvert.','warn');return;}
   if(report.recordOnly&&report.listenDraft){const d=report.listenDraft;if(archive?.local||archive?.synced){listenRemoveDraft(d.id);}else if(L.draft?.id===d.id){d.linkedClientId=target.id;d.linkedClientName=sess.clientName;d.linkedClientBirthdate=dob;listenStore();}}
   status.textContent=synced?'✓ Enregistré dans la fiche de '+sess.clientName+' et synchronisé Cloudflare.':'✓ Enregistré dans l’application · synchronisation Cloudflare en attente.';
   btn.textContent='RAPPORT ENREGISTRÉ';btn.disabled=true;toast(synced?'Rapport enregistré et synchronisé':'Rapport enregistré sur cet appareil',synced?'ok':'warn');
@@ -3987,8 +4003,8 @@ async function connectCloudSync(){
  if(!token){out.textContent='Saisissez votre token privé Cloudflare.';return;}
  if(url.replace(/\/$/,'')!==MEDIUM_WORKER_URL&&url.replace(/\/$/,'')!==(cfg.workerUrl||'').replace(/\/$/,'')){out.textContent='Utilisez l’adresse Cloudflare dédiée à cette application.';return;}
  btn.disabled=true;out.textContent='Vérification de la connexion…';try{const r=await fetch(url.replace(/\/$/,'')+'/ping',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).status){out.textContent='Connexion refusée : vérifiez le token. Aucune donnée transmise.';return;}
- if(!writeLocalVerified('ma_worker_url',url)||!writeLocalVerified('ma_worker_token',token)){out.textContent='Le navigateur ne permet pas de garder la connexion. Vérifiez le stockage.';return;}
- await pingWorker();await syncLocalArchives(false);await restoreSharedSettings();
+ liveCloudConnection={url,token};const storedUrl=writeLocalVerified('ma_worker_url',url),storedToken=writeLocalVerified('ma_worker_token',token);
+ await pingWorker();await syncLocalArchives(false);await restoreSharedSettings();if(!storedUrl||!storedToken)out.textContent='Cloudflare connecté pour cette page. Enregistrez le dossier avant de fermer ou recharger.';if(M.cloudSetup&&M.phase==='ready'&&S.currentReport?.listenDraft?.master){M.cloudSetup=false;closeOverlay('settings-overlay');document.getElementById('rp-cloud-connect').hidden=true;document.getElementById('rp-save-status').textContent='Cloudflare connecté. Cliquez sur Enregistrer pour sauvegarder la fiche.';openOverlay('rapport-overlay');}
  }catch{out.textContent='Connexion impossible. Les données locales restent intactes.';}finally{btn.disabled=false;}
 }
 async function restoreSharedSettings(){const profile=await workerRequest('GET','/voice');if(profile?.fft&&!cfg.voiceProfile?.fft)writeLocalVerified('ma_voice',JSON.stringify(profile));const directives=await workerRequest('GET','/settings/email-directives');if(directives?.value!=null&&!ls('ma_email_directives'))writeLocalVerified('ma_email_directives',directives.value);const settings=await workerRequest('GET','/settings/medium-preferences');try{const obj=JSON.parse(settings?.value||'null');if(obj&&typeof obj==='object'){for(const k of ['ma_extra','ma_services','ma_lang','ma_sys_prompt'])if(typeof obj[k]==='string'&&!ls(k))writeLocalVerified(k,obj[k]);}}catch{}}
@@ -4300,8 +4316,8 @@ async function saveSettings(){
   const aiStatus=await persistAISettings(document.getElementById('s-provider').value,document.getElementById('s-apikey').value.trim(),document.getElementById('s-model').value||document.getElementById('s-custom-url').value.trim());
   aiSaveInProgress=false;
   ls('ma_custom_url',document.getElementById('s-custom-url').value.trim());
-  ls('ma_worker_url',document.getElementById('s-worker-url').value.trim());
-  ls('ma_worker_token',document.getElementById('s-worker-token').value.trim());
+  const workerUrl=document.getElementById('s-worker-url').value.trim(),workerToken=document.getElementById('s-worker-token').value.trim();
+  if(!liveCloudConnection||workerUrl!==liveCloudConnection.url||workerToken!==liveCloudConnection.token){liveCloudConnection=null;ls('ma_worker_url',workerUrl);ls('ma_worker_token',workerToken);}
   ls('ma_extra',document.getElementById('s-extra').value.trim());
   ls('ma_services',document.getElementById('s-services').value.trim());
   ls('ma_lang',document.getElementById('s-lang').value);
