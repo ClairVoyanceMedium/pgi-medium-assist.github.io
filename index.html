@@ -577,7 +577,7 @@ button:not(.cb-close):not(.mini-close):hover,
     <div class="logo-sub">ClairvoyanceMedium.com — Frederick</div>
   </div>
   <div class="header-right">
-    <div id="worker-pill" style="display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:100px;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.3s;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);color:var(--text3)" onclick="pingWorker()" title="Tester la connexion Cloudflare">
+    <div id="worker-pill" style="display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:100px;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.3s;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);color:var(--text3)" onclick="cloudBadgeClick()" title="Tester la connexion Cloudflare" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cloudBadgeClick()}">
       <span id="worker-dot" style="width:5px;height:5px;border-radius:50%;background:var(--text3)"></span>
       <span id="worker-txt">Cloudflare</span>
     </div>
@@ -1515,7 +1515,7 @@ function adoptAIRecord(v){
 }
 adoptAIRecord(readAIRecord('localStorage'));
 adoptAIRecord(readAIRecord('sessionStorage'));
-function idbAI(value){
+function idbAI(value,key=AI_CONFIG_KEY){
   return new Promise((resolve,reject)=>{
     let db=null,done=false,timer;
     const finish=(error,result)=>{if(done)return;done=true;clearTimeout(timer);try{db?.close();}catch{}if(error)reject(error);else resolve(result);};
@@ -1530,7 +1530,7 @@ function idbAI(value){
         try{
           const tx=db.transaction('settings',value===undefined?'readonly':'readwrite');
           const store=tx.objectStore('settings');
-          const operation=value===undefined?store.get(AI_CONFIG_KEY):store.put(value,AI_CONFIG_KEY);
+          const operation=value===undefined?store.get(key):store.put(value,key);
           let result;
           operation.onsuccess=()=>{result=operation.result;};
           operation.onerror=()=>finish(Error('stockage indisponible'));
@@ -1567,13 +1567,34 @@ function toastAIStorage(status){
   else if(status==='session')toast('Clé utilisable dans cet onglet pour cette session seulement.','warn');
   else toast('Clé utilisable jusqu’à la fermeture ou l’actualisation de cette page.','warn');
 }
-let liveCloudConnection=null;
+// Scoped credential storage: never embed the token in code or transmit it outside its selected backend.
+const MEDIUM_WORKER_URL='https://raspy-shape-95a7.contact-clairvoyancemedium.workers.dev';
+const CLOUD_CONFIG_KEY='ma_cloud_connection_v2';let liveCloudConnection=null,cloudRecord=null,cloudStorageState='unknown';
+function cleanCloudURL(value){try{const u=new URL(String(value||MEDIUM_WORKER_URL));if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/')return '';return u.origin;}catch{return '';}}
+function validCloudRecord(v){return v&&typeof v.token==='string'&&typeof v.url==='string'&&Number.isFinite(v.savedAt)&&cleanCloudURL(v.url)===v.url?v:null;}
+function readCloudRecord(kind){try{return validCloudRecord(JSON.parse(window[kind].getItem(CLOUD_CONFIG_KEY)||'null'));}catch{return null;}}
+function adoptCloudRecord(record,storage){if(!record||cloudRecord&&record.savedAt<=cloudRecord.savedAt)return;cloudRecord=record;liveCloudConnection={url:record.url,token:record.token};cloudStorageState=storage;}
+adoptCloudRecord(readCloudRecord('localStorage'),'durable');adoptCloudRecord(readCloudRecord('sessionStorage'),'session');
+const cloudSettingsReady=idbAI(undefined,CLOUD_CONFIG_KEY).then(v=>adoptCloudRecord(validCloudRecord(v),'durable')).catch(()=>{});
+async function persistCloudConnection(url,token){
+ await cloudSettingsReady;const value={url:cleanCloudURL(url),token:String(token||''),savedAt:Math.max(Date.now(),(cloudRecord?.savedAt||0)+1)};if(!value.url)return 'invalid';
+ // The old two keys are retained only for compatibility with existing saved settings.
+ liveCloudConnection={url:value.url,token:value.token};cloudRecord=value;let local=false,idb=false,session=false;
+ try{local=writeLocalVerified(CLOUD_CONFIG_KEY,JSON.stringify(value));if(local){writeLocalVerified('ma_worker_url',value.url);writeLocalVerified('ma_worker_token',value.token);}}catch{}
+ try{await idbAI(value,CLOUD_CONFIG_KEY);const read=validCloudRecord(await idbAI(undefined,CLOUD_CONFIG_KEY));idb=read?.savedAt===value.savedAt&&read?.url===value.url&&read?.token===value.token;}catch{}
+ if(!local&&!idb){try{window.sessionStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(value));const read=readCloudRecord('sessionStorage');session=read?.savedAt===value.savedAt&&read?.url===value.url&&read?.token===value.token;}catch{}}
+ cloudStorageState=local||idb?'durable':session?'session':'memory';return cloudStorageState;
+}
+function cloudURLAllowed(url){const canonical=cleanCloudURL(url),old=cleanCloudURL(cfg.workerUrl||MEDIUM_WORKER_URL);return !!canonical&&(canonical===MEDIUM_WORKER_URL||canonical===old);}
+async function verifyCloudConnection(url,token){if(!token||!cloudURLAllowed(url))return false;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const r=await fetch(cleanCloudURL(url)+'/ping',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:controller.signal});if(!r.ok)return false;const data=await r.json();return !!data&&(data.ok===true||data.status==='ok');}catch{return false;}finally{clearTimeout(timer);}}
+function cloudStatusMessage(storage){return storage==='durable'?'Connexion vérifiée et mémorisée dans ce navigateur.':storage==='session'?'Connexion vérifiée, conservée dans cet onglet seulement.':'Connexion vérifiée pour cette page : le navigateur refuse la conservation durable. Ne rechargez pas avant de sauvegarder vos dossiers.';}
+
 const cfg={
   get provider(){return aiSettings?.provider||ls('ma_provider')||'groq';},
   get apiKey(){return aiSettings?aiSettings.apiKey:(ls('ma_apikey')||'');},
   get model(){return resolveAIModel(this.provider,aiSettings?aiSettings.model:ls('ma_model'));},
   get customUrl(){return ls('ma_custom_url')||'';},
-  get workerUrl(){return liveCloudConnection?.url??(ls('ma_worker_url')||'');},
+  get workerUrl(){return liveCloudConnection?.url??(ls('ma_worker_url')||(ls('ma_worker_token')?MEDIUM_WORKER_URL:''));},
   get workerToken(){return liveCloudConnection?.token??(ls('ma_worker_token')||'');},
   get sysPrompt(){return ls('ma_sys_prompt')||DEFAULT_SYSTEM_PROMPT;},
   get extra(){return ls('ma_extra')||'';},
@@ -4223,7 +4244,7 @@ async function saveEmailConsultation(){
 
 /* ═══ CLIENTS ═══ */
 let allClients=[];
-const MEDIUM_WORKER_URL='https://raspy-shape-95a7.contact-clairvoyancemedium.workers.dev';
+
 let archiveSyncBusy=false;
 function localArray(key){try{const a=JSON.parse(ls(key)||'[]');return Array.isArray(a)?a:[];}catch{return [];}}
 function localClient(id){try{return JSON.parse(ls('ma_client_'+id)||'null');}catch{return null;}}
@@ -4256,9 +4277,9 @@ async function connectCloudSync(){
  const btn=document.getElementById('cloud-connect-btn'),out=document.getElementById('cloud-sync-result');const url=document.getElementById('s-worker-url').value.trim()||MEDIUM_WORKER_URL,token=document.getElementById('s-worker-token').value.trim();
  if(!token){out.textContent='Saisissez votre token privé Cloudflare.';return;}
  if(url.replace(/\/$/,'')!==MEDIUM_WORKER_URL&&url.replace(/\/$/,'')!==(cfg.workerUrl||'').replace(/\/$/,'')){out.textContent='Utilisez l’adresse Cloudflare dédiée à cette application.';return;}
- btn.disabled=true;out.textContent='Vérification de la connexion…';try{const r=await fetch(url.replace(/\/$/,'')+'/ping',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).status){out.textContent='Connexion refusée : vérifiez le token. Aucune donnée transmise.';return;}
- liveCloudConnection={url,token};const storedUrl=writeLocalVerified('ma_worker_url',url),storedToken=writeLocalVerified('ma_worker_token',token);
- await pingWorker();await syncLocalArchives(false);await restoreSharedSettings();if(!storedUrl||!storedToken)out.textContent='Cloudflare connecté pour cette page. Enregistrez le dossier avant de fermer ou recharger.';if(M.cloudSetup&&M.phase==='ready'&&S.currentReport?.listenDraft?.master){M.cloudSetup=false;closeOverlay('settings-overlay');document.getElementById('rp-cloud-connect').hidden=true;document.getElementById('rp-save-status').textContent='Cloudflare connecté. Cliquez sur Enregistrer pour sauvegarder la fiche.';openOverlay('rapport-overlay');}
+ btn.disabled=true;out.textContent='Vérification de la connexion…';try{if(!await verifyCloudConnection(url,token)){out.textContent='Connexion refusée ou momentanément inaccessible. Vérifiez le jeton et réessayez.';return;}
+ const storage=await persistCloudConnection(url,token);
+ await pingWorker();await syncLocalArchives(false);await restoreSharedSettings();out.textContent=cloudStatusMessage(storage);if(M.cloudSetup&&M.phase==='ready'&&S.currentReport?.listenDraft?.master){M.cloudSetup=false;closeOverlay('settings-overlay');document.getElementById('rp-cloud-connect').hidden=true;document.getElementById('rp-save-status').textContent='Cloudflare connecté. Cliquez sur Enregistrer pour sauvegarder la fiche.';openOverlay('rapport-overlay');}
  }catch{out.textContent='Connexion impossible. Les données locales restent intactes.';}finally{btn.disabled=false;}
 }
 async function restoreSharedSettings(){const profile=await workerRequest('GET','/voice');if(profile?.fft&&!cfg.voiceProfile?.fft)writeLocalVerified('ma_voice',JSON.stringify(profile));const directives=await workerRequest('GET','/settings/email-directives');if(directives?.value!=null&&!ls('ma_email_directives'))writeLocalVerified('ma_email_directives',directives.value);const settings=await workerRequest('GET','/settings/medium-preferences');try{const obj=JSON.parse(settings?.value||'null');if(obj&&typeof obj==='object'){for(const k of ['ma_extra','ma_services','ma_lang','ma_sys_prompt'])if(typeof obj[k]==='string'&&!ls(k))writeLocalVerified(k,obj[k]);}}catch{}}
@@ -4613,14 +4634,14 @@ async function saveSettings(){
   if(document.getElementById('s-provider').value==='groq'&&document.getElementById('s-apikey').value.trim()&&!isGroqKey(document.getElementById('s-apikey').value)){toast('Collez une vraie clé Groq commençant par gsk_','warn');return;}
   aiSaveInProgress=true;
   const aiStatus=await persistAISettings(document.getElementById('s-provider').value,document.getElementById('s-apikey').value.trim(),document.getElementById('s-model').value||document.getElementById('s-custom-url').value.trim());
-  aiSaveInProgress=false;
   ls('ma_custom_url',document.getElementById('s-custom-url').value.trim());
-  const workerUrl=document.getElementById('s-worker-url').value.trim(),workerToken=document.getElementById('s-worker-token').value.trim();
-  if(!liveCloudConnection||workerUrl!==liveCloudConnection.url||workerToken!==liveCloudConnection.token){liveCloudConnection=null;ls('ma_worker_url',workerUrl);ls('ma_worker_token',workerToken);}
+  const workerUrl=document.getElementById('s-worker-url').value.trim()||MEDIUM_WORKER_URL,workerToken=document.getElementById('s-worker-token').value.trim();
+  if(workerToken){const changed=workerToken!==cfg.workerToken||cleanCloudURL(workerUrl)!==cleanCloudURL(cfg.workerUrl||MEDIUM_WORKER_URL);if((changed||!cloudRecord||cloudStorageState!=='durable')&&!await verifyCloudConnection(workerUrl,workerToken)){aiSaveInProgress=false;document.getElementById('cloud-sync-result').textContent='Connexion Cloudflare non validée. La configuration précédente reste intacte.';return;}if(changed||!cloudRecord||cloudStorageState!=='durable'){const storage=await persistCloudConnection(workerUrl,workerToken);document.getElementById('cloud-sync-result').textContent=cloudStatusMessage(storage);}}else if(cfg.workerToken){await persistCloudConnection(cfg.workerUrl||MEDIUM_WORKER_URL,'');}
+  aiSaveInProgress=false;
   ls('ma_extra',document.getElementById('s-extra').value.trim());
   ls('ma_services',document.getElementById('s-services').value.trim());
   ls('ma_lang',document.getElementById('s-lang').value);
-  if(cfg.workerToken){const server=await saveSharedSettings();if(server?.ok)await pingWorker();else toast('Préférences locales : synchronisation Cloudflare non confirmée.','warn');}
+  if(cfg.workerToken){const server=await saveSharedSettings();await pingWorker();if(!server?.ok)toast('Préférences locales : synchronisation Cloudflare non confirmée.','warn');}else await pingWorker();
   closeOverlay('settings-overlay');if(aiStatus==='durable')toast('Paramètres sauvegardés');else toastAIStorage(aiStatus);if(L.retryAfterSetup&&L.draft?.endedAt&&L.phase==='ready'&&!needsAISetup()){L.retryAfterSetup=false;L.draft.aiIssue='';retryListenFromReport();}
 }
 function resetPrompt(){showConfirm('Reinitialiser le prompt','Restaurer le prompt systeme par defaut ?',()=>{ls('ma_sys_prompt',DEFAULT_SYSTEM_PROMPT);ls('ma_services',DEFAULT_SERVICES);toast('Prompt reinitialise');});}
@@ -4993,60 +5014,31 @@ setInterval(()=>{if(S.session&&!S.session.endTime&&!S.isPaused&&S.activeClient)a
 /* ═══ INIT ═══ */
 document.getElementById('btn-settings-open').addEventListener('click',openSettingsDrawer);
 
-async function pingWorker(){
-  const pill=document.getElementById('worker-pill');
-  const dot=document.getElementById('worker-dot');
-  const txt=document.getElementById('worker-txt');
-  if(!cfg.workerUrl){
-    pill.style.background='rgba(255,255,255,0.04)';
-    pill.style.borderColor='rgba(255,255,255,0.06)';
-    pill.style.color='var(--text3)';
-    dot.style.background='var(--text3)';
-    txt.textContent='Cloudflare';
-    return;
-  }
-  txt.textContent='Cloudflare';
-  try{
-    const start=Date.now();
-    const r=await workerRequest('GET','/ping');
-    const ms=Date.now()-start;
-    if(r&&(r.ok||r.status==='ok')){
-      pill.style.background='rgba(57,255,20,0.1)';
-      pill.style.borderColor='rgba(57,255,20,0.25)';
-      pill.style.color='var(--green)';
-      dot.style.background='var(--green)';
-      dot.style.boxShadow='0 0 4px rgba(57,255,20,0.6)';
-      txt.textContent='Cloudflare';
-    } else {
-      setWorkerError();
-    }
-  } catch(e){
-    setWorkerError();
-  }
+let cloudPingBusy=false,cloudPingLast=0,cloudBadgeState='disconnected',cloudPingSerial=0;
+function paintCloudPill(state){const pill=document.getElementById('worker-pill'),dot=document.getElementById('worker-dot'),txt=document.getElementById('worker-txt');if(!pill||!dot||!txt)return;cloudBadgeState=state;const green=state==='connected',red=state==='error';pill.style.background=green?'rgba(57,255,20,0.1)':red?'rgba(255,68,0,0.1)':'rgba(255,255,255,0.04)';pill.style.borderColor=green?'rgba(57,255,20,0.25)':red?'rgba(255,68,0,0.25)':'rgba(255,255,255,0.06)';pill.style.color=green?'var(--green)':red?'var(--red)':'var(--text3)';dot.style.background=pill.style.color;dot.style.boxShadow=green?'0 0 4px rgba(57,255,20,0.6)':red?'0 0 4px rgba(255,68,0,0.6)':'none';txt.textContent='Cloudflare';pill.title=green?'Cloudflare connecté — cliquer pour actualiser':red?'Cloudflare momentanément inaccessible — cliquer pour réessayer':'Cloudflare non connecté — cliquer pour configurer';pill.setAttribute('aria-label',pill.title);}
+async function pingWorker(force=false){
+ await cloudSettingsReady;const token=cfg.workerToken,url=cfg.workerUrl;if(!token||!url){cloudPingSerial++;cloudPingBusy=false;paintCloudPill('disconnected');return false;}
+ if(cloudPingBusy&&!force)return false;cloudPingBusy=true;const serial=++cloudPingSerial;cloudPingLast=Date.now();try{const verified=await verifyCloudConnection(url,token);if(serial!==cloudPingSerial||token!==cfg.workerToken||url!==cfg.workerUrl)return false;paintCloudPill(verified?'connected':'error');
+  // Migrate a working legacy configuration once, only after authenticating the original backend.
+  if(verified&&!cloudRecord)await persistCloudConnection(url,token);return verified;
+ }finally{if(serial===cloudPingSerial)cloudPingBusy=false;}
 }
-function setWorkerError(){
-  const pill=document.getElementById('worker-pill');
-  const dot=document.getElementById('worker-dot');
-  const txt=document.getElementById('worker-txt');
-  pill.style.background='rgba(255,68,0,0.1)';
-  pill.style.borderColor='rgba(255,68,0,0.25)';
-  pill.style.color='var(--red)';
-  dot.style.background='var(--red)';
-  dot.style.boxShadow='0 0 4px rgba(255,68,0,0.6)';
-  txt.textContent='Cloudflare';
-}
-
+async function cloudBadgeClick(){await cloudSettingsReady;if(!cfg.workerToken){openSettingsDrawer();document.getElementById('cloud-sync-result').textContent='Renseignez le jeton Cloudflare privé puis connectez et synchronisez.';return;}const ok=await pingWorker(true);if(!ok)toast('Cloudflare inaccessible : vérifiez la connexion dans Paramètres.','warn');}
+function setWorkerError(){paintCloudPill('error');}
+function cloudRecheck(){if(!document.hidden&&cfg.workerToken&&!cloudPingBusy&&Date.now()-cloudPingLast>=15000)pingWorker();}
+if(typeof window.addEventListener==='function'){window.addEventListener('focus',cloudRecheck);window.addEventListener('online',()=>pingWorker(true));}
+document.addEventListener('visibilitychange',cloudRecheck);setInterval(()=>{if(!document.hidden&&cfg.workerToken&&!cloudPingBusy&&Date.now()-cloudPingLast>=60000)pingWorker();},60000);
 (async function init(){
-  await aiSettingsReady;masterRestore();
+  await Promise.all([aiSettingsReady,cloudSettingsReady]);masterRestore();
   if(needsAISetup())setTimeout(()=>{if(needsAISetup()&&!document.querySelector('.overlay.show'))openSettingsDrawer();},850);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){document.getElementById('no-support').classList.add('show');}
   // Load saved email directives permanently
   const savedDir=ls('ma_email_directives');
   if(savedDir){const el=document.getElementById('email-directives');if(el)el.value=savedDir;}
-  if(cfg.workerUrl){
-    // Auto-ping worker status
-    setTimeout(pingWorker, 800);
+  if(cfg.workerToken&&cfg.workerUrl){
+    // Verify the stored private connection, without changing credentials or records.
+    pingWorker();
     // Sync voice profile from Worker
     workerRequest('GET','/voice').then(p=>{
       if(p?.fft){const existing=cfg.voiceProfile;if(!existing?.fft)ls('ma_voice',JSON.stringify(p));}
