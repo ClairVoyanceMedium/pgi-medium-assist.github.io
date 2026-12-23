@@ -1585,6 +1585,7 @@ const MASTER_KEY='ma_master_consult_v1';
 const M={phase:'idle',draft:null,epoch:0,transition:false,resumeMode:null};
 function masterOwns(){return !!M.draft;}
 function masterCaptures(){return M.phase==='active'&&!!M.draft;}
+function masterLegacyCapture(){return !masterOwns()||masterCaptures();}
 function masterStamp(){return M.epoch;}
 function masterValid(stamp){return stamp===M.epoch;}
 function masterStore(){if(!M.draft)return false;const ok=writeLocalVerified(MASTER_KEY,JSON.stringify(M.draft));if(!ok)toast('Brouillon de consultation non sauvegardé. Gardez cette page ouverte.','warn');return ok;}
@@ -1640,14 +1641,14 @@ async function masterPause(){
   M.phase='paused';M.transition=false;masterStore();masterRefresh();toast('Pause : les nouveaux résultats ne seront pas archivés.','info');
  }else{
   const mode=M.resumeMode;M.epoch++;M.phase='active';M.transition=false;M.resumeMode=null;M.draft.pausedMs+=Math.max(0,Date.now()-(M.draft.pauseStart||Date.now()));M.draft.pauseStart=null;
-  document.getElementById('module-results').innerHTML='';document.getElementById('suggestion-text').textContent='En attente d’analyse...';document.getElementById('suggestion-text').className='ph';for(const id of ['context-card','alert-card','opp-card','conv-panel'])document.getElementById(id)?.classList.remove('show');document.getElementById('btn-approfondir-main')?.remove();masterStore();masterRefresh();
+  document.getElementById('module-results').innerHTML='';document.getElementById('suggestion-text').textContent='En attente d’analyse...';document.getElementById('suggestion-text').className='ph';for(const id of ['context-card','alert-card','opp-card','conv-panel'])document.getElementById(id)?.classList.remove('show');document.getElementById('btn-approfondir-main')?.remove();masterClearModuleFields();masterStore();masterRefresh();
   if(mode==='gold'&&S.session&&!S.session.endTime&&S.isPaused)togglePause();
   if(mode==='silver'&&L.draft&&!L.draft.endedAt&&L.phase==='paused'){if(!listenPanelOpen())openListenOnly();listenEl('listen-consent').checked=true;startListenOnly();}
   toast('Consultation reprise.','ok');
  }
 }
 function masterFinishGold(sess){masterVoice('doré',sess.id,sess.transcript,sess.startTime,sess.endTime);S.session=null;S.liveEpoch++;cancelLiveSuggestion();masterRefresh();if(M.phase==='active')toast('Micro doré arrêté. La consultation reste ouverte.','info');}
-function masterFinishSilver(d){masterVoice('argenté',d.id,d.transcript,d.startedAt,d.endedAt);if(!masterStore()){L.phase='ended';L.warning='Brouillon conservé : enregistrement local de la consultation impossible.';listenRefresh();return;}listenRemoveDraft(d.id);listenHidePanel();clearInterval(L.timer);L.timer=null;masterRefresh();if(M.phase==='active')toast('Micro argenté arrêté. La consultation reste ouverte.','info');}
+function masterFinishSilver(d){if(d.interrupted||d.hadInterim)M.draft.interrupted=true;masterVoice('argenté',d.id,d.transcript,d.startedAt,d.endedAt);if(!masterStore()){L.phase='ended';L.warning='Brouillon conservé : enregistrement local de la consultation impossible.';listenRefresh();return;}listenRemoveDraft(d.id);listenHidePanel();clearInterval(L.timer);L.timer=null;masterRefresh();if(M.phase==='active')toast('Micro argenté arrêté. La consultation reste ouverte.','info');}
 function masterDraftForReport(){
  const m=M.draft;if(!m)return null;
  const spoken=listenFlowText(m.segments.filter(v=>String(v.transcript||'').trim()).map(v=>v.transcript.trim()).join('\n\n'));
@@ -1688,6 +1689,7 @@ async function masterCloudConfirmed(report,target,payload){
 }
 function masterClearModuleFields(){
   for(const field of document.querySelectorAll('.overlay[id^="mod-"] input, .overlay[id^="mod-"] textarea,#dob-overlay input,#freetext-overlay textarea')){if(!['button','submit','hidden','radio','checkbox'].includes(field.type)){try{field.value='';}catch(e){}}else if(field.type==='checkbox'||field.type==='radio')field.checked=false;}
+  for(const sel of document.querySelectorAll('.overlay[id^="mod-"] select')){const opt=sel.querySelector('option[selected]')||sel.querySelector('option');if(opt)sel.value=opt.value||opt.textContent;}
   S.tarotSelectedCards=[];S.tarotSpreadN=3;document.getElementById('tarot-cards-grid').innerHTML='';for(const id of ['pendule-result','alertes-result','main-photo-preview','num-calc-display','horoscope-ascendant-display']){const el=document.getElementById(id);if(el)el.style.display='none';}for(const id of ['num-badges','compat-p1-sign','compat-p2-sign','pendule-answer-display','pendule-explanation','alertes-content','horoscope-ascendant-label']){const el=document.getElementById(id);if(el)el.textContent='';}document.getElementById('main-img')?.removeAttribute('src');
 }
 function masterReset(confirmed=true){
@@ -2400,7 +2402,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ═══ SESSION ═══ */
 function startConsultation(){
   if(masterMicBlocked())return;
-  if(listenBusy()||(listenPanelOpen()&&L.draft&&!L.draft.endedAt)){toast('Terminez ou fermez l’écoute argentée avant de démarrer la consultation dorée.','warn');return;}
+  if(listenBusy()||((listenPanelOpen()||masterOwns())&&L.draft&&!L.draft.endedAt)){toast('Arrêtez l’écoute argentée avant de démarrer la consultation dorée.','warn');return;}
   if(listenPanelOpen())listenHidePanel();
   if(document.getElementById('public-research-overlay')?.classList.contains('show'))closePublicResearch();
   if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){toast('Reconnaissance vocale indisponible. Les modules texte restent utilisables.','warn');return;}
@@ -2834,7 +2836,7 @@ async function getSuggestion(customMsg=null,manual=false){
     const raw=await callAI(msg,autoMode?440:420);
     if(!raw||S.session!==sourceSession||S.liveEpoch!==epoch||sourceSession?.endTime||S.stopping){if(autoMode&&S.session===sourceSession&&S.liveEpoch===epoch&&(!raw))sourceSession.lastAutoText=(latestAuto+' '+(sourceSession.lastAutoText||'')).trim().slice(-1400);return;}
     const data=safeJSON(raw);
-    if(data?.suggestion&&(!autoMode||isAutoVoiceResponse(data,latestAuto))){if(/\b(mourir|mort|d[ée]c[ée]s|d[ée]c[ée]der|maladie|hospitalisation|sant[ée]|suicide)\b/i.test(autoMode?latestAuto:sourceSession?.lastConsultantText||''))data.opportunite=null;renderResponse(data);masterRecordAssist('ASSISTANCE DORÉE',data);if(S.session)S.session.suggestions.push({...data,timestamp:Date.now()});}
+    if(data?.suggestion&&(!autoMode||isAutoVoiceResponse(data,latestAuto))){if(/\b(mourir|mort|d[ée]c[ée]s|d[ée]c[ée]der|maladie|hospitalisation|sant[ée]|suicide)\b/i.test(autoMode?latestAuto:sourceSession?.lastConsultantText||''))data.opportunite=null;renderResponse(data);masterRecordAssist('ASSISTANCE DORÉE',data);if(S.session&&masterLegacyCapture())S.session.suggestions.push({...data,timestamp:Date.now()});}
     if(sourceSession)S.liveReviewedLength=Math.max(S.liveReviewedLength,clientLength);
     S.liveQuotaRetryLength=null;
   }finally{
@@ -2876,7 +2878,7 @@ function renderResponse(d,label='MediumAssist dit...'){
   }
   if(d.contexte){document.getElementById('context-card').classList.add('show');document.getElementById('context-text').textContent='['+d.contexte+']';}else document.getElementById('context-card').classList.remove('show');
   const alertEl=document.getElementById('alert-card');
-  if(d.alerte){document.getElementById('alert-text').textContent=d.alerte;alertEl.classList.add('show');if(S.session)S.session.elements.alertes.push({text:d.alerte,timestamp:Date.now()});}
+  if(d.alerte){document.getElementById('alert-text').textContent=d.alerte;alertEl.classList.add('show');if(S.session&&masterLegacyCapture())S.session.elements.alertes.push({text:d.alerte,timestamp:Date.now()});}
   else alertEl.classList.remove('show');
   const oppEl=document.getElementById('opp-card');
   if(d.opportunite){
@@ -2906,7 +2908,7 @@ async function loadConversion(){
     });
     document.getElementById('conv-panel').classList.add('show');
     document.getElementById('conv-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
-    masterRecord('PHRASES DE FORMULATION',data.phrases.join('\n'));if(S.session)S.session.elements.conversions=[...(S.session.elements.conversions||[]),{phrases:data.phrases,timestamp:Date.now()}];
+    masterRecord('PHRASES DE FORMULATION',data.phrases.join('\n'));if(S.session&&masterLegacyCapture())S.session.elements.conversions=[...(S.session.elements.conversions||[]),{phrases:data.phrases,timestamp:Date.now()}];
   }
   btn.textContent='GENERER PHRASES DE CONVERSION \u2192';btn.disabled=false;
 }
@@ -2965,7 +2967,7 @@ function assistRender(d,type,sourceSession,epoch,manualToken=null){
  if(!d||!listenManualValid(manualToken)||S.session!==sourceSession||S.liveEpoch!==epoch||S.stopping||sourceSession?.endTime)return false;
  const card=document.getElementById('suggestion-card');if(card)card.style.display='block';
  renderResponse(d,QA_LABELS[type]||'MediumAssist dit...');masterRecordAssist(QA_LABELS[type]||'ASSISTANCE',d);
- if(sourceSession){
+ if(sourceSession&&masterLegacyCapture()){
   sourceSession.suggestions.push({...d,type,timestamp:Date.now()});
  }
  card?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
@@ -3110,7 +3112,7 @@ async function interpretTarot(){
   const raw=await callAI(msg,800,null,true);const data=safeJSON(raw);
   if(data?.interpretation){
     const result={deck:deckName,spread:spread.label,cards:S.tarotSelectedCards,interpretation:data.interpretation,cle:data.cle,timestamp:Date.now()};
-    if(S.session)S.session.elements.tarot.push(result);
+    if(S.session&&masterLegacyCapture())S.session.elements.tarot.push(result);
     addModuleResult('tarot','TAROT — '+deckName+' — '+spread.label,
       'CARTES : '+S.tarotSelectedCards.join(' | ')+'\n\n'+data.interpretation+(data.cle?'\n\nCLE DU TIRAGE : '+data.cle:''),
       'mod-tarot');
@@ -3179,7 +3181,7 @@ async function runNumerologie(){
     +'\n\nAnalyse numerologique professionnelle, detaillee et exploitable immediatement. Pour les 3 nombres choisis : leur signification individuelle profonde, ce qu\'ils revelent sur la situation actuelle, les energies en jeu, les conseils pratiques. Inclure aussi : traits de personnalite, opportunites, defis, conseil cle.\nJSON: {"analyse":"analyse complete en 3-4 paragraphes","mot_cle":"le mot cle numerologique en quelques mots"}';
   const raw=await callAI(msg,700,null,true);const data=safeJSON(raw);
   if(data?.analyse){
-    if(S.session)S.session.elements.numerologie={prenom,nom,nombres:nums,calculs,analyse:data.analyse,timestamp:Date.now()};
+    if(S.session&&masterLegacyCapture())S.session.elements.numerologie={prenom,nom,nombres:nums,calculs,analyse:data.analyse,timestamp:Date.now()};
     const header=(nums.length?'NOMBRES : '+nums.join(' | ')+(calculs['Synthese']?' — SYNTHESE : '+calculs['Synthese']:''):'')
       +(calculs["Nombre d'expression"]?' | EXPRESSION : '+calculs["Nombre d'expression"]:'')
       +(calculs['Nombre intime']?' | INTIME : '+calculs['Nombre intime']:'')
@@ -3280,7 +3282,7 @@ async function runHoroscope(){
     +'\n\nHoroscope professionnel, precis, personnalise et relie au contexte de la consultation. Couvrir les domaines demandes en profondeur. Ton inspire, credible, exploitable en direct. Eviter le generique.\nJSON: {"horoscope":"texte complet bien developpe","point_fort":"le point fort principal","point_vigilance":"le point de vigilance","conseil":"un conseil actionnable immediat"}';
   const raw=await callAI(msg,700,null,true);const data=safeJSON(raw);
   if(data?.horoscope){
-    if(S.session)S.session.elements.horoscope={sign,period,dob:dobStr,time:timeStr,place,ascendant,themes,...data,timestamp:Date.now()};
+    if(S.session&&masterLegacyCapture())S.session.elements.horoscope={sign,period,dob:dobStr,time:timeStr,place,ascendant,themes,...data,timestamp:Date.now()};
     addModuleResult('horoscope','HOROSCOPE '+sign.toUpperCase()+(period!=='general'?' — '+period.toUpperCase():''),
       data.horoscope
       +(data.point_fort?'\n\nFORCE : '+data.point_fort:'')
@@ -3306,7 +3308,7 @@ async function runAstrologie(){
   const msg='Analyse astrologique approfondie :\nDate de naissance : '+dob+(time?' — Heure : '+time:'')+(place?' — Lieu : '+place:'')+'\nFocus : '+focus+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-400)+'"\n\nAnalyse ultra-developpee, haut de gamme, professionnelle. Inclus : signe solaire, lune, ascendant (si heure dispo), dominantes planetaires, maisons importantes, aspects cles, transits actuels, conseils pratiques. Ton mysterieux, precis, professionnel.\nJSON: {"analyse":"analyse complete en 4-6 paragraphes","signe_solaire":"signe","ascendant_estime":"ascendant si applicable","mot_cle":"essence en quelques mots"}';
   const raw=await callAI(msg,900,null,true);const data=safeJSON(raw);
   if(data?.analyse){
-    if(S.session)S.session.elements.astrologie={dob,time,place,focus,...data,timestamp:Date.now()};
+    if(S.session&&masterLegacyCapture())S.session.elements.astrologie={dob,time,place,focus,...data,timestamp:Date.now()};
     addModuleResult('astrologie','ASTROLOGIE APPROFONDIE',
       (data.signe_solaire?'SIGNE : '+data.signe_solaire+' ':'')+(data.ascendant_estime?'| ASCENDANT : '+data.ascendant_estime:'')+(data.mot_cle?'\nESSENCE : '+data.mot_cle:'')+'\n\n'+data.analyse,
       'mod-astrologie');
@@ -3324,7 +3326,7 @@ async function runAngeGardien(){
   const msg='Message de l\'ange gardien — orientation : '+focus+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-500)+'"\n\nMessage unique, inspire, profond et exploitable en direct. Semble transmis depuis un plan superieur. Precis sur la situation. Inclure : perception energetique, conseil divin, mise en garde subtile si necessaire, phrase de benediction.\nJSON: {"message":"le message complet en 3-4 paragraphes","nom_ange":"nom de l\'ange percu","symbole":"un symbole ou signe recu"}';
   const raw=await callAI(msg,600,null,true);const data=safeJSON(raw);
   if(data?.message){
-    if(S.session)S.session.elements.angeGardien={focus,...data,timestamp:Date.now()};
+    if(S.session&&masterLegacyCapture())S.session.elements.angeGardien={focus,...data,timestamp:Date.now()};
     addModuleResult('ange','MESSAGE DE L\'ANGE GARDIEN',
       (data.nom_ange?'ANGE PERCU : '+data.nom_ange+'\n':'')+(data.symbole?'SYMBOLE : '+data.symbole+'\n\n':'\n')+data.message,
       'mod-ange');
@@ -3357,7 +3359,7 @@ async function runLigneDeLaMain(){
     const prompt='Analyse cette photo de la main en tant que medium et chiromancien professionnel.\nFocus : '+focus+(c?'\nClient : '+c.name+(c.profile?'. '+c.profile.slice(0,100):''):'')+'\nConsultation : "'+t.slice(-400)+'"\n\nLecture de la main detaillee, professionnelle et exploitable en direct. Inclus : lignes principales (vie, coeur, tete, destin), monts, doigts, signaux energetiques percus. Relier au contexte. Ton : medium experimente, precis, confiant. Décris uniquement les éléments visibles, sépare la lecture symbolique des faits, ne donne aucun diagnostic de santé ni prédiction de durée de vie.';
     const result=await callVisionAI(b64,mimeType,prompt);
     if(result){
-      if(S.session)S.session.elements.main={focus,reading:result,timestamp:Date.now()};
+      if(S.session&&masterLegacyCapture())S.session.elements.main={focus,reading:result,timestamp:Date.now()};
       addModuleResult('main','LECTURE DE LA MAIN',result,'mod-main');
       toast('Lecture de la main générée');
     }
@@ -3414,7 +3416,7 @@ async function runPendule(){
     result.style.display='block';
     const savedExplanation=exp+'\n'+warning;
     if(session===S.session){
-      if(session)session.elements.pendule.push({question,reponse:rep,explication:savedExplanation,nuance,timestamp:Date.now(),mode:sensitive?'sensible':'tirage_symbolique'});
+      if(session&&masterLegacyCapture())session.elements.pendule.push({question,reponse:rep,explication:savedExplanation,nuance,timestamp:Date.now(),mode:sensitive?'sensible':'tirage_symbolique'});
       addModuleResult('pendule','PENDULE — "'+question+'"',label.toUpperCase()+' : '+rep+'\n\n'+savedExplanation+(nuance?'\n\nNUANCE : '+nuance:''),null);
       autoSaveSessionToClient();
       toast(sensitive?'Question sensible : réponse non déterminable':'Tirage symbolique : '+rep);
@@ -3442,7 +3444,7 @@ async function runAlertes(){
     if(data.priorite)html+='<div style="margin-top:6px;padding:8px;background:rgba(255,68,0,0.05);border-radius:8px;font-size:12px;color:var(--red)">PRIORITE : '+escapeHtml(data.priorite)+'</div>';
     document.getElementById('alertes-content').innerHTML=html;
     document.getElementById('alertes-result').style.display='block';
-    if(S.session)S.session.elements.alertes.push({type:'analyse_globale',data,timestamp:Date.now()});
+    if(S.session&&masterLegacyCapture())S.session.elements.alertes.push({type:'analyse_globale',data,timestamp:Date.now()});
     addModuleResult('alerte-glob','ANALYSE ET ALERTES',data.alertes.map(a=>'['+a.type.toUpperCase()+'] '+a.texte).join('\n')+(data.priorite?'\n\nPRIORITE : '+data.priorite:''),null);
     toast('Analyse globale générée');
     autoSaveSessionToClient();
@@ -4516,7 +4518,7 @@ async function runCompatibilite(){
   const raw=await callAI(msg,900,null,true);const parsed=safeJSON(raw);const data=parsed?normalizeCompatData(parsed):null;
   if(data?.analyse){
     const result={p1:{name:p1name,sign:p1sign,dob:p1dob},p2:{name:p2name,sign:p2sign,dob:p2dob},focus,...data,timestamp:Date.now()};
-    if(S.session)S.session.elements.compatibilite=result;
+    if(S.session&&masterLegacyCapture())S.session.elements.compatibilite=result;
     const header='COUPLE : '+p1name+(p1sign?' ('+p1sign+')':'')+' & '+p2name+(p2sign?' ('+p2sign+')':'')+'\nSCORE : '+formatCompatPercent(data)+' (indice symbolique)';
     const forces=data.forces?.length?'\n\nFORCES : '+data.forces.join(' — '):'';
     const defis=data.defis?.length?'\nDEFIS : '+data.defis.join(' — '):'';
