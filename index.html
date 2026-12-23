@@ -313,9 +313,9 @@ footer{flex-shrink:0;padding:9px 12px 13px;background:rgba(17,17,17,0.98);
 #master-active:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #master-state{font-size:11px;line-height:1.45;color:#e0d1a7;flex:1;min-width:120px;overflow-wrap:anywhere}
 .master-buttons{display:flex;gap:5px;flex:0 0 auto}
-#master-pause,#master-stop{padding:7px 12px;border:1px solid #9b8252;background:#302819;color:#f6dfa5}
+#master-public{padding:7px 10px;border:1px solid #477f92;background:#192c33;color:#c0edff;font-size:10px!important;flex:0 0 auto}#master-pause,#master-stop{padding:7px 12px;border:1px solid #9b8252;background:#302819;color:#f6dfa5}
 #master-stop{border-color:#b56e67;background:#3b201e;color:#ffe1dc}
-#master-consult button:disabled{opacity:.55;cursor:default}
+#master-active .master-buttons{flex-wrap:wrap;justify-content:flex-end;max-width:100%}#master-consult button:disabled{opacity:.55;cursor:default}
 .master-results-card{border:1px solid #75633e}
 /* OVERLAYS */
 .overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.82);
@@ -555,7 +555,7 @@ button:not(.cb-close):not(.mini-close):hover,
 
 </style>
 <style>
-#btn-public-research{display:flex;align-items:center;justify-content:center;gap:8px;margin:17px auto 0;padding:12px 19px;width:min(290px,94%);min-height:44px;border:1px solid rgba(0,207,255,.55);border-radius:11px;background:rgba(0,207,255,.10);color:#c0edff;font:800 11px Inter,sans-serif;letter-spacing:.5px;cursor:pointer;}#btn-public-research:focus-visible,#public-research-overlay button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;}#public-research-overlay .drawer{max-width:720px;} .pr-intro,.pr-muted{font-size:12px;line-height:1.55;color:#b8c2c9;} .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;} .pr-consent{display:flex;gap:10px;align-items:flex-start;padding:12px;margin:10px 0;border:1px solid rgba(0,207,255,.25);border-radius:10px;font-size:12px;line-height:1.6;color:#dae4e9;} .pr-consent input{width:20px;height:20px;flex-shrink:0;accent-color:#00b4e8;margin-top:3px;} .pr-section{margin:12px 0;border:1px solid rgba(0,207,255,.25);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.025);} .pr-section-head{padding:10px 12px;color:#bcecff;background:rgba(0,207,255,.08);font-size:12px;font-weight:800;display:flex;justify-content:space-between;gap:6px;align-items:center;} .pr-status{font-size:10px;color:#b8c2c9;font-weight:500;} .pr-card{padding:11px 12px;border-top:1px solid rgba(255,255,255,.08);line-height:1.55;} .pr-card strong{display:block;color:#f1f5f8;font-size:13px;font-weight:700;overflow-wrap:anywhere;} .pr-card p{color:#b8c2c9;font-size:11px;margin:5px 0;} .pr-card a{display:inline-block;padding:6px 0;color:#7fe3ff;font-size:12px;font-weight:700;text-decoration:underline;} .pr-overview{margin:12px 0;padding:14px;border:1px solid rgba(0,207,255,.55);border-radius:12px;background:linear-gradient(145deg,rgba(0,207,255,.10),rgba(255,255,255,.025));color:#edf4f7;font-size:13px;line-height:1.55}.pr-overview h3{margin:0 0 8px;font-size:14px;letter-spacing:.5px;color:#bcecff}.pr-overview h4{margin:12px 0 4px;color:#a6e3ff;font-size:11px;text-transform:uppercase;letter-spacing:.3px}.pr-overview p{margin:6px 0;color:#e3edf2;overflow-wrap:anywhere}.pr-overview ul{margin:5px 0 10px;padding-left:17px}.pr-overview li{margin:7px 0;overflow-wrap:anywhere}.pr-overview a{font-size:11px;color:#7fe3ff;display:inline-block;margin-left:5px;text-decoration:underline}.pr-overview .pr-note{font-size:11px;color:#c5d3d9;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}.pr-overview #pr-overview-body>.pr-candidate{font-size:16px;font-weight:800;color:#fff;margin:3px 0 7px}.pr-overview .pr-lead{font-size:14px;font-weight:650;line-height:1.55;color:#f5fbff}.pr-overview .pr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0}.pr-overview .pr-fact{background:rgba(0,0,0,.24);border:1px solid rgba(0,207,255,.16);border-radius:8px;padding:10px;overflow-wrap:anywhere}.pr-overview .pr-fact h4{margin:0 0 5px;color:#bcecff;font-size:11px}.pr-overview .pr-fact p{margin:3px 0;line-height:1.5}.pr-overview .pr-fact .pr-candidate{font-weight:650;color:#fff}.pr-overview .pr-caption{font-size:11px;color:#bacbd4}.pr-summary{border:1px solid rgba(255,208,0,.35);background:rgba(255,208,0,.06);color:#f5e2a2;font-size:12px;line-height:1.5;border-radius:10px;padding:10px;margin:12px 0;} .pr-links{display:grid;gap:7px;padding:9px 12px;} .pr-links a{border:1px solid rgba(255,255,255,.14);color:#bcecff;text-decoration:none;padding:9px;border-radius:7px;font-size:12px;font-weight:700;} .pr-links a:hover{background:rgba(0,207,255,.09);} @media(max-width:390px){.pr-grid{grid-template-columns:1fr;gap:0;}}
+#btn-public-research{display:flex;align-items:center;justify-content:center;gap:8px;margin:17px auto 0;padding:12px 19px;width:min(290px,94%);min-height:44px;border:1px solid rgba(0,207,255,.55);border-radius:11px;background:rgba(0,207,255,.10);color:#c0edff;font:800 11px Inter,sans-serif;letter-spacing:.5px;cursor:pointer;}#btn-public-research:focus-visible,#public-research-overlay button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;}#public-research-overlay .drawer{max-width:720px;max-height:90dvh;}#public-research-overlay .dheader{position:sticky;top:0;z-index:5;background:#161616;padding:7px 0;gap:6px}#public-research-overlay .dbtn-close{min-height:44px;flex-shrink:0}.pr-source-choice{display:flex;gap:8px;align-items:flex-start;color:#cfebf3;font-size:12px;padding:8px 0}.pr-source-choice input{width:20px;height:20px;flex-shrink:0}.pr-consent[hidden],#pr-attach[hidden]{display:none!important} .pr-intro,.pr-muted{font-size:12px;line-height:1.55;color:#b8c2c9;} .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;} .pr-consent{display:flex;gap:10px;align-items:flex-start;padding:12px;margin:10px 0;border:1px solid rgba(0,207,255,.25);border-radius:10px;font-size:12px;line-height:1.6;color:#dae4e9;} .pr-consent input{width:20px;height:20px;flex-shrink:0;accent-color:#00b4e8;margin-top:3px;} .pr-section{margin:12px 0;border:1px solid rgba(0,207,255,.25);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.025);} .pr-section-head{padding:10px 12px;color:#bcecff;background:rgba(0,207,255,.08);font-size:12px;font-weight:800;display:flex;justify-content:space-between;gap:6px;align-items:center;} .pr-status{font-size:10px;color:#b8c2c9;font-weight:500;} .pr-card{padding:11px 12px;border-top:1px solid rgba(255,255,255,.08);line-height:1.55;} .pr-card strong{display:block;color:#f1f5f8;font-size:13px;font-weight:700;overflow-wrap:anywhere;} .pr-card p{color:#b8c2c9;font-size:11px;margin:5px 0;} .pr-card a{display:inline-block;padding:6px 0;color:#7fe3ff;font-size:12px;font-weight:700;text-decoration:underline;} .pr-overview{margin:12px 0;padding:14px;border:1px solid rgba(0,207,255,.55);border-radius:12px;background:linear-gradient(145deg,rgba(0,207,255,.10),rgba(255,255,255,.025));color:#edf4f7;font-size:13px;line-height:1.55}.pr-overview h3{margin:0 0 8px;font-size:14px;letter-spacing:.5px;color:#bcecff}.pr-overview h4{margin:12px 0 4px;color:#a6e3ff;font-size:11px;text-transform:uppercase;letter-spacing:.3px}.pr-overview p{margin:6px 0;color:#e3edf2;overflow-wrap:anywhere}.pr-overview ul{margin:5px 0 10px;padding-left:17px}.pr-overview li{margin:7px 0;overflow-wrap:anywhere}.pr-overview a{font-size:11px;color:#7fe3ff;display:inline-block;margin-left:5px;text-decoration:underline}.pr-overview .pr-note{font-size:11px;color:#c5d3d9;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}.pr-overview #pr-overview-body>.pr-candidate{font-size:16px;font-weight:800;color:#fff;margin:3px 0 7px}.pr-overview .pr-lead{font-size:14px;font-weight:650;line-height:1.55;color:#f5fbff}.pr-overview .pr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0}.pr-overview .pr-fact{background:rgba(0,0,0,.24);border:1px solid rgba(0,207,255,.16);border-radius:8px;padding:10px;overflow-wrap:anywhere}.pr-overview .pr-fact h4{margin:0 0 5px;color:#bcecff;font-size:11px}.pr-overview .pr-fact p{margin:3px 0;line-height:1.5}.pr-overview .pr-fact .pr-candidate{font-weight:650;color:#fff}.pr-overview .pr-caption{font-size:11px;color:#bacbd4}.pr-summary{border:1px solid rgba(255,208,0,.35);background:rgba(255,208,0,.06);color:#f5e2a2;font-size:12px;line-height:1.5;border-radius:10px;padding:10px;margin:12px 0;} .pr-links{display:grid;gap:7px;padding:9px 12px;} .pr-links a{border:1px solid rgba(255,255,255,.14);color:#bcecff;text-decoration:none;padding:9px;border-radius:7px;font-size:12px;font-weight:700;} .pr-links a:hover{background:rgba(0,207,255,.09);} @media(max-width:390px){.pr-grid{grid-template-columns:1fr;gap:0;}}
 </style>
 </head>
 <body>
@@ -589,7 +589,7 @@ button:not(.cb-close):not(.mini-close):hover,
 <!-- CONSULTATION MAÎTRE, indépendante des microphones -->
 <div id="master-consult" role="group" aria-label="Gestion de la consultation">
  <button type="button" class="master-open" id="master-open" onclick="masterOpen()">OUVRIR LA CONSULTATION</button>
- <div id="master-active" hidden><div id="master-state" aria-live="polite"></div><div class="master-buttons"><button type="button" id="master-pause" onclick="masterPause()">PAUSE</button><button type="button" id="master-stop" onclick="masterStop()">ARRÊTER</button></div></div>
+ <div id="master-active" hidden><div id="master-state" aria-live="polite"></div><div class="master-buttons"><button type="button" id="master-public" onclick="openPublicResearch()">RECHERCHE PUBLIQUE</button><button type="button" id="master-pause" onclick="masterPause()">PAUSE</button><button type="button" id="master-stop" onclick="masterStop()">ARRÊTER</button></div></div>
 </div>
 <!-- SESSION BAR -->
 <div id="session-bar">
@@ -772,6 +772,7 @@ button:not(.cb-close):not(.mini-close):hover,
    <div class="fg"><label class="fl" for="pr-city">Ville professionnelle (facultative)</label><input id="pr-city" class="fi" type="text" maxlength="80" autocomplete="off" placeholder="Ville de l'organisation"></div>
    <div class="fg"><label class="fl" for="pr-org">Organisation ou marque publique (facultative)</label><input id="pr-org" class="fi" type="text" maxlength="100" autocomplete="off" placeholder="Nom public de l’entreprise ou de l’organisation"><div class="pr-muted">Facultatif : les organisations candidates trouvées dans le registre seront recherchées automatiquement. N’indiquez pas de pseudonyme privé.</div></div>
    <label class="pr-consent"><input id="pr-consent" type="checkbox" required><span>Je suis la personne recherchée ou elle m’a autorisé à vérifier ses références professionnelles publiques. Aucun profil privé ni renseignement intime ne doit être recherché.</span></label>
+   <label class="pr-consent" id="pr-consultation-consent-wrap" hidden><input id="pr-consultation-consent" type="checkbox"><span>Le consultant est la personne recherchée. Il a donné son accord éclairé pour la recherche de ses références professionnelles publiques. Je lui indiquerai les sources ; ces informations ne sont pas des perceptions de voyance.</span></label>
    <button id="pr-launch" type="submit" class="btn-primary">LANCER TOUTES LES RECHERCHES</button>
   </form>
   <div id="pr-summary" class="pr-summary" role="status" aria-live="polite" hidden></div>
@@ -783,7 +784,8 @@ button:not(.cb-close):not(.mini-close):hover,
   <section class="pr-section" id="pr-datacite" hidden><div class="pr-section-head">DONNÉES & PUBLICATIONS · DATACITE <span class="pr-status"></span></div><div class="pr-results"></div></section>
   <section class="pr-section" id="pr-social" hidden><div class="pr-section-head">RÉSEAUX SOCIAUX · PAGES OFFICIELLES <span class="pr-status"></span></div><div class="pr-results"></div><div class="pr-links"></div></section>
   <section class="pr-section" id="pr-professional" hidden><div class="pr-section-head">RECHERCHES COMPLÉMENTAIRES <span class="pr-status">Liens à ouvrir</span></div><div class="pr-links"></div></section>
-  <p class="pr-muted">Les résultats de cette recherche ne sont pas sauvegardés, transmis aux modules de voyance ou intégrés aux fiches clients. Ils disparaissent à la fermeture. Aucune adresse privée, date de naissance, numéro, donnée intime ou compte privé n’est affiché.</p>
+  <section class="pr-section" id="pr-attach" hidden><div class="pr-section-head">RÉFÉRENCES À JOINDRE AU DOSSIER</div><div style="padding:10px"><p class="pr-muted">Cochez uniquement les références professionnelles effectivement confirmées par le consultant. Les homonymes et les résultats non confirmés ne sont jamais archivés.</p><label class="pr-consent"><input id="pr-save-consent" type="checkbox"><span>Le consultant confirme que les références cochées le concernent et accepte leur enregistrement dans sa fiche, avec leurs sources.</span></label><button type="button" class="btn-primary" id="pr-attach-btn" onclick="prAttachSelected()">AJOUTER LES RÉFÉRENCES CHOISIES AU DOSSIER</button><button type="button" class="btn-secondary" onclick="masterRemovePublicReferences()">RETIRER LES RÉFÉRENCES JOINTES AU BROUILLON</button></div></section>
+  <p class="pr-muted" id="pr-disclaimer">Les résultats non sélectionnés disparaissent à la fermeture. Aucune adresse privée, date de naissance, numéro, donnée intime ni compte privé n’est affiché. Les références professionnelles autorisées sont séparées des paroles et ne sont pas fournies aux modules de voyance.</p>
  </div>
 </div>
 
@@ -1595,6 +1597,7 @@ function masterRefresh(){
  if(!M.draft)return;
  const name=M.draft.clientName||'Client à identifier';
  status.textContent=(M.phase==='active'?'CONSULTATION OUVERTE · ':M.phase==='paused'?'EN PAUSE · rien n’est ajouté · ':M.phase==='ready'?'CONSULTATION TERMINÉE · en attente d’enregistrement · ':'FINALISATION · ')+name+' · '+M.draft.entries.length+' résultat(s)';
+ document.getElementById('master-public').hidden=!['active','paused'].includes(M.phase);document.getElementById('master-public').disabled=M.transition;
  pause.hidden=M.phase==='ready'||M.phase==='ending';pause.disabled=M.transition;pause.textContent=M.phase==='paused'?'REPRENDRE':'PAUSE';
  stop.disabled=M.transition;stop.textContent=M.phase==='ready'?'ENREGISTRER':'ARRÊTER';
 }
@@ -1615,8 +1618,9 @@ function masterOpen(){
  M.draft={id:'sess_listen_master_'+now+'_'+Math.random().toString(36).slice(2,9),startedAt:now,endedAt:null,pausedMs:0,pauseStart:null,clientId:c?.id||null,clientName:c?.name||'',clientBirthdate:c?.birthdate||'',entries:[],segments:[],lastAt:now};
  masterStore();masterRefresh();toast('Consultation ouverte. Activez un micro uniquement avec l’accord des participants.','ok');
 }
+function masterResearchIdentityOK(name){const subject=M.draft?.researchSubject;if(subject&&prNormalize(name)!==prNormalize(subject.first+' '+subject.last)){toast('Les références publiques du brouillon concernent un autre nom. Retirez-les avant de changer de client.','warn');return false;}return true;}
 function masterBind(c){if(!M.draft||!c||M.draft.clientId&&M.draft.clientId!==c.id)return;M.draft.clientId=c.id;M.draft.clientName=c.name;M.draft.clientBirthdate=c.birthdate||'';masterStore();masterRefresh();}
-function masterMaySelect(id){if(!M.draft)return true;if(M.phase==='ready'||M.phase==='ending'||M.transition||M.draft.clientId&&M.draft.clientId!==id){toast('Terminez et enregistrez cette consultation avant de changer de client.','warn');return false;}return true;}
+function masterMaySelect(id){if(!M.draft)return true;const known=id&&(localClient(id)||allClients.find(c=>c.id===id));if(known&&!masterResearchIdentityOK(known.name))return false;if(M.phase==='ready'||M.phase==='ending'||M.transition||M.draft.clientId&&M.draft.clientId!==id){toast('Terminez et enregistrez cette consultation avant de changer de client.','warn');return false;}return true;}
 function masterRecordAssist(label,d){if(!d)return;const content=[d.suggestion,d.contexte?'CONTEXTE : '+d.contexte:'',d.alerte?'VIGILANCE : '+d.alerte:'',d.opportunite?'SERVICE ENVISAGÉ : '+[d.opportunite.service,d.opportunite.prix,d.opportunite.pourquoi].filter(Boolean).join(' — '):''].filter(Boolean).join('\n\n');masterRecord(label,content);}
 function masterRecord(label,text){
  if(!masterCaptures()||!String(text||'').trim())return;
@@ -1635,12 +1639,12 @@ function masterMicBlocked(){if(!M.draft)return false;if(M.phase==='active'&&!M.t
 async function masterPause(){
  if(!M.draft||M.transition||!['active','paused'].includes(M.phase))return;
  if(M.phase==='active'){
-  M.transition=true;M.phase='pausing';M.epoch++;M.draft.pauseStart=Date.now();M.resumeMode=null;masterRefresh();
+  M.transition=true;M.phase='pausing';if(document.getElementById('public-research-overlay').classList.contains('show'))closePublicResearch();M.epoch++;M.draft.pauseStart=Date.now();M.resumeMode=null;masterRefresh();
   if(S.session&&!S.session.endTime&&!S.isPaused){M.resumeMode='gold';togglePause();}
   if(L.draft&&!L.draft.endedAt&&['starting','recording'].includes(L.phase)){M.resumeMode='silver';await pauseListenOnly();}
   M.phase='paused';M.transition=false;masterStore();masterRefresh();toast('Pause : les nouveaux résultats ne seront pas archivés.','info');
  }else{
-  const mode=M.resumeMode;M.epoch++;M.phase='active';M.transition=false;M.resumeMode=null;M.draft.pausedMs+=Math.max(0,Date.now()-(M.draft.pauseStart||Date.now()));M.draft.pauseStart=null;
+  const mode=M.resumeMode;if(document.getElementById('public-research-overlay').classList.contains('show'))closePublicResearch();M.epoch++;M.phase='active';M.transition=false;M.resumeMode=null;M.draft.pausedMs+=Math.max(0,Date.now()-(M.draft.pauseStart||Date.now()));M.draft.pauseStart=null;
   document.getElementById('module-results').innerHTML='';document.getElementById('suggestion-text').textContent='En attente d’analyse...';document.getElementById('suggestion-text').className='ph';for(const id of ['context-card','alert-card','opp-card','conv-panel'])document.getElementById(id)?.classList.remove('show');document.getElementById('btn-approfondir-main')?.remove();masterClearModuleFields();masterStore();masterRefresh();
   if(mode==='gold'&&S.session&&!S.session.endTime&&S.isPaused)togglePause();
   if(mode==='silver'&&L.draft&&!L.draft.endedAt&&L.phase==='paused'){if(!listenPanelOpen())openListenOnly();listenEl('listen-consent').checked=true;startListenOnly();}
@@ -1652,13 +1656,13 @@ function masterFinishSilver(d){if(d.interrupted||d.hadInterim)M.draft.interrupte
 function masterDraftForReport(){
  const m=M.draft;if(!m)return null;
  const spoken=listenFlowText(m.segments.filter(v=>String(v.transcript||'').trim()).map(v=>v.transcript.trim()).join('\n\n'));
- return {id:m.id,master:true,startedAt:m.startedAt,endedAt:m.endedAt,elapsedMs:Math.max(0,m.endedAt-m.startedAt-m.pausedMs),transcript:spoken,consentAt:m.segments.length?m.startedAt:null,sections:m.sections||null,reportFormat:m.reportFormat,partial:!!m.partial,generatedAt:m.generatedAt,linkedClientId:m.clientId,linkedClientName:m.clientName,linkedClientBirthdate:m.clientBirthdate,entries:m.entries,interrupted:!!m.interrupted};
+ return {id:m.id,master:true,startedAt:m.startedAt,endedAt:m.endedAt,elapsedMs:Math.max(0,m.endedAt-m.startedAt-m.pausedMs),transcript:spoken,consentAt:m.segments.length?m.startedAt:null,sections:m.sections||null,reportFormat:m.reportFormat,partial:!!m.partial,generatedAt:m.generatedAt,linkedClientId:m.clientId,linkedClientName:m.clientName,linkedClientBirthdate:m.clientBirthdate,entries:m.entries,researchSubject:m.researchSubject||null,interrupted:!!m.interrupted};
 }
 async function masterStop(){
  if(!M.draft||M.transition)return;
  if(M.phase==='ready'){masterShowFinal();return;}
  if(!['active','paused'].includes(M.phase))return;
- M.transition=true;M.epoch++;const wasPaused=M.phase==='paused';M.phase='ending';M.draft.endedAt=Date.now();
+ M.transition=true;if(document.getElementById('public-research-overlay').classList.contains('show'))closePublicResearch();M.epoch++;const wasPaused=M.phase==='paused';M.phase='ending';M.draft.endedAt=Date.now();
  if(wasPaused&&M.draft.pauseStart){M.draft.pausedMs+=Math.max(0,M.draft.endedAt-M.draft.pauseStart);M.draft.pauseStart=null;}
  masterStore();masterRefresh();
  try{
@@ -1679,8 +1683,8 @@ async function masterShowFinal(){
  L.phase='ready';showListenReport();
 }
 function masterSaveSummary(d){if(!d?.master||M.draft?.id!==d.id)return;M.draft.sections=d.sections;M.draft.reportFormat=d.reportFormat;M.draft.partial=d.partial;M.draft.generatedAt=d.generatedAt;masterStore();masterRefresh();}
-function masterText(d){if(!d?.master||!d.entries?.length)return '';return '\nMODULES ET OUTILS UTILISÉS — RÉSULTATS D’ASSISTANCE, NON TRANSCRITS\n'+d.entries.map((m,i)=>'\n'+(i+1)+'. '+String(m.label).toUpperCase()+'\n'+m.text).join('\n')+'\n';}
-function masterHTML(d){if(!d?.master||!d.entries?.length)return '';return '<section class="listen-report-card master-results-card"><h3>MODULES ET OUTILS UTILISÉS — ASSISTANCE, NON TRANSCRITS</h3>'+d.entries.map((m,i)=>'<h4 class="listen-report-subheading">'+(i+1)+'. '+escapeHtml(m.label.toUpperCase())+'</h4><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65">'+escapeHtml(m.text)+'</div>').join('')+'</section>';}
+function masterText(d){if(!d?.master||!d.entries?.length)return '';const modules=d.entries.filter(e=>e.kind!=='public-reference'),refs=d.entries.filter(e=>e.kind==='public-reference');const format=(rows)=>rows.map((m,i)=>'\n'+(i+1)+'. '+String(m.label).toUpperCase()+'\n'+m.text).join('\n')+'\n';return (modules.length?'\nMODULES ET OUTILS UTILISÉS — RÉSULTATS D’ASSISTANCE, NON TRANSCRITS\n'+format(modules):'')+(refs.length?'\nRÉFÉRENCES PROFESSIONNELLES PUBLIQUES — VALIDÉES PAR LE CONSULTANT, NON TRANSCRITES\n'+format(refs):'');}
+function masterHTML(d){if(!d?.master||!d.entries?.length)return '';const modules=d.entries.filter(e=>e.kind!=='public-reference'),refs=d.entries.filter(e=>e.kind==='public-reference');const render=(rows,title)=>rows.length?'<section class="listen-report-card master-results-card"><h3>'+title+'</h3>'+rows.map((m,i)=>'<h4 class="listen-report-subheading">'+(i+1)+'. '+escapeHtml(m.label.toUpperCase())+'</h4><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65">'+escapeHtml(m.text)+'</div>').join('')+(rows===refs&&M.draft&&!M.draft.saveAttempted?'<button type="button" class="btn-secondary" onclick="masterRemovePublicReferences()">RETIRER LES RÉFÉRENCES PUBLIQUES DU BROUILLON</button>':'')+'</section>':'';return render(modules,'MODULES ET OUTILS UTILISÉS — ASSISTANCE, NON TRANSCRITS')+render(refs,'RÉFÉRENCES PROFESSIONNELLES PUBLIQUES — VALIDÉES PAR LE CONSULTANT');}
 async function masterCloudConfirmed(report,target,payload){
  const [client,reports]=await Promise.all([workerRequest('GET','/clients/'+encodeURIComponent(target.id)),workerRequest('GET','/reports')]);
  const found=client?.consultations?.find(c=>c.sessionId===report.session.id);
@@ -1869,16 +1873,28 @@ function hasVision(){
 
 
 /* ═══ RECHERCHE PUBLIQUE AUTORISÉE ═══ */
-let prGeneration=0,prController=null;
+let prGeneration=0,prController=null,prScope=null,prReady=null;const prSources=new Map();
 const PR_IDS=['pr-registry','pr-encyclopedia','pr-publications','pr-books','pr-hal','pr-datacite','pr-professional','pr-social'];
 function prNormalize(s){return String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/['’\-–.]/g,' ').replace(/\s+/g,' ').trim();}
 function prNameMatch(given,family,first,last){return prNormalize(family)===prNormalize(last)&&(prNormalize(given)===prNormalize(first)||prNormalize(given).startsWith(prNormalize(first)+' '));}
 function prValidName(s){return typeof s==='string'&&s.trim().length>=2&&s.trim().length<=80&&/^[\p{L}\p{M}][\p{L}\p{M}\s.'’\-–]*$/u.test(s.trim());}
-function prClear(){for(const id of PR_IDS){const sec=document.getElementById(id);sec.hidden=true;for(const box of sec.querySelectorAll('.pr-results,.pr-links'))box.replaceChildren();}const summary=document.getElementById('pr-summary');summary.hidden=true;summary.textContent='';document.getElementById('pr-overview').hidden=true;document.getElementById('pr-overview-body').replaceChildren();}
-function openPublicResearch(){if(masterOwns()||(S.session&&!S.session.endTime)||listenManualDraft()||listenBusy()){toast('Terminez la consultation avant une recherche publique.','warn');return;}prClear();openOverlay('public-research-overlay');}
+function prClear(){prReady=null;prSources.clear();document.getElementById('pr-attach').hidden=true;document.getElementById('pr-save-consent').checked=false;for(const id of PR_IDS){const sec=document.getElementById(id);sec.hidden=true;for(const box of sec.querySelectorAll('.pr-results,.pr-links'))box.replaceChildren();}const summary=document.getElementById('pr-summary');summary.hidden=true;summary.textContent='';document.getElementById('pr-overview').hidden=true;document.getElementById('pr-overview-body').replaceChildren();}
+function prAllowed(){return masterOwns()?['active','paused'].includes(M.phase)&&!M.transition:!(S.session&&!S.session.endTime||listenManualDraft()||listenBusy());}
+function prScopeValid(){return !!prScope&&masterOwns()&&M.draft.id===prScope.id&&masterValid(prScope.epoch)&&['active','paused'].includes(M.phase)&&!M.transition;}
+function prNameForMaster(){return M.draft?.researchSubject||null;}
+function prMatchesMaster(first,last){const wanted=prNormalize(first+' '+last),existing=M.draft?.clientName||'';const prior=prNameForMaster();return (!existing||prNormalize(existing)===wanted)&&(!prior||prNormalize(prior.first+' '+prior.last)===wanted);}
+function openPublicResearch(){
+ if(!prAllowed()){toast(masterOwns()?'Terminez d’abord la consultation ou son enregistrement.':'Ouvrez une consultation principale pour utiliser la recherche pendant les modules.','warn');return;}
+ prClear();prScope=masterOwns()?{id:M.draft.id,epoch:masterStamp(),active:masterCaptures()}:null;
+ const extra=document.getElementById('pr-consultation-consent-wrap');extra.hidden=!prScope;document.getElementById('pr-consultation-consent').checked=false;
+ const prior=prNameForMaster(),name=M.draft?.clientName||'';
+ if(prScope&&(prior||name)){const pieces=name.trim().split(/\s+/);document.getElementById('pr-first').value=prior?.first||pieces.shift()||'';document.getElementById('pr-last').value=prior?.last||pieces.join(' ');}
+ document.getElementById('pr-disclaimer').textContent=prScope?(prScope.active?'Seules les références professionnelles expressément confirmées et choisies peuvent être jointes au dossier. Elles restent séparées de la consultation et ne sont pas transmises aux modules de voyance.':'Consultation en pause : la recherche reste disponible mais aucun résultat ne sera ajouté au dossier.'):'Les résultats ne sont pas sauvegardés hors consultation. Aucune donnée privée ou intime n’est affichée.';
+ openOverlay('public-research-overlay');
+}
 function publicResearchBackdrop(event){if(event.target.id==='public-research-overlay')closePublicResearch();}
-function closePublicResearch(){prGeneration++;prController?.abort();prController=null;prClear();for(const id of ['pr-first','pr-last','pr-city','pr-org'])document.getElementById(id).value='';document.getElementById('pr-consent').checked=false;document.getElementById('pr-launch').disabled=false;closeOverlay('public-research-overlay');}
-function prSection(id,status,rows){const sec=document.getElementById(id);sec.hidden=false;sec.querySelector('.pr-status').textContent=status;const box=sec.querySelector('.pr-results');box.replaceChildren();for(const row of rows||[]){const d=document.createElement('div');d.className='pr-card';const title=document.createElement('strong');title.textContent=row.title;d.appendChild(title);const detail=document.createElement('p');detail.textContent=row.detail;d.appendChild(detail);if(row.url){const a=document.createElement('a');a.textContent='Voir la source publique ↗';a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(a);}if(row.source){const a=document.createElement('a');a.textContent='Référence Wikidata ↗';a.href=row.source;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(document.createElement('br'));d.appendChild(a);}box.appendChild(d);}if(!rows?.length){const d=document.createElement('div');d.className='pr-card pr-muted';d.textContent=status==='Organisation facultative'?'Les comptes officiels sont recherchés uniquement pour l’organisation renseignée.':status==='Aucune organisation candidate'?'Aucune organisation publique identifiable dans le registre ; indiquez son nom si vous le connaissez.':status.includes('indisponible')?'Source indisponible : vérifiez à nouveau plus tard.':status.includes('Recherche')?'Interrogation de la source…':'Aucune référence nominale dans les premiers résultats. Cela ne prouve pas une absence sur Internet.';box.appendChild(d);}}
+function closePublicResearch(){prGeneration++;prController?.abort();prController=null;prScope=null;prClear();document.getElementById('pr-consultation-consent').checked=false;document.getElementById('pr-consultation-consent-wrap').hidden=true;for(const id of ['pr-first','pr-last','pr-city','pr-org'])document.getElementById(id).value='';document.getElementById('pr-consent').checked=false;document.getElementById('pr-launch').disabled=false;closeOverlay('public-research-overlay');}
+function prSection(id,status,rows){const sec=document.getElementById(id);sec.hidden=false;sec.querySelector('.pr-status').textContent=status;const box=sec.querySelector('.pr-results');box.replaceChildren();for(const row of rows||[]){const d=document.createElement('div');d.className='pr-card';const title=document.createElement('strong');title.textContent=row.title;d.appendChild(title);const detail=document.createElement('p');detail.textContent=row.detail;d.appendChild(detail);if(row.url){const a=document.createElement('a');a.textContent='Voir la source publique ↗';a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(a);}if(row.source){const a=document.createElement('a');a.textContent='Référence Wikidata ↗';a.href=row.source;a.target='_blank';a.rel='noopener noreferrer';d.appendChild(document.createElement('br'));d.appendChild(a);}if(prScopeValid()&&prScope.active&&id!=='pr-social'&&row.url){const key=id+'|'+row.url;prSources.set(key,{title:String(row.title||'Référence').slice(0,200),url:row.url,role:row.role||'',id});const label=document.createElement('label');label.className='pr-source-choice';const check=document.createElement('input');check.type='checkbox';check.dataset.prSource=key;const span=document.createElement('span');span.textContent='Référence confirmée par le consultant, à joindre au dossier';label.appendChild(check);label.appendChild(span);d.appendChild(label);}box.appendChild(d);}if(!rows?.length){const d=document.createElement('div');d.className='pr-card pr-muted';d.textContent=status==='Organisation facultative'?'Les comptes officiels sont recherchés uniquement pour l’organisation renseignée.':status==='Aucune organisation candidate'?'Aucune organisation publique identifiable dans le registre ; indiquez son nom si vous le connaissez.':status.includes('indisponible')?'Source indisponible : vérifiez à nouveau plus tard.':status.includes('Recherche')?'Interrogation de la source…':'Aucune référence nominale dans les premiers résultats. Cela ne prouve pas une absence sur Internet.';box.appendChild(d);}}
 async function prFetch(url,signal){const r=await fetch(url,{signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});if(!r.ok)throw Error('Source indisponible');return r.json();}
 function prRegistryRows(data,first,last,city){if(!Array.isArray(data?.results))throw Error('format');const rows=[];for(const x of data.results){if(!/^\d{9}$/.test(String(x.siren||'')))continue;
  const dir=(Array.isArray(x.dirigeants)?x.dirigeants:[]).find(d=>prNameMatch(d.prenoms,d.nom,first,last));if(!dir)continue;
@@ -1986,12 +2002,13 @@ function renderProfessionalOverview(progress,first,last,complete,organization=''
 }
 async function runPublicResearch(){
  const first=document.getElementById('pr-first').value.trim(),last=document.getElementById('pr-last').value.trim(),city=document.getElementById('pr-city').value.trim(),org=document.getElementById('pr-org').value.trim();
- if((S.session&&!S.session.endTime)||listenManualDraft()||listenBusy()){toast('Recherche indisponible pendant une consultation.','warn');return;}
+ if(!prAllowed()||masterOwns()&&!prScopeValid()){toast('Rouvrez la recherche depuis la consultation principale.','warn');return;}
+ if(prScope&&(!document.getElementById('pr-consultation-consent').checked||!prMatchesMaster(first,last))){toast('Vérifiez que la recherche concerne le consultant et qu’il a donné son accord.','warn');return;}
  if(!document.getElementById('pr-consent').checked){toast('Le consentement est nécessaire.','warn');return;}
  if(!prValidName(first)||!prValidName(last)||(city&&!prValidName(city))||!prValidOrg(org)){toast('Vérifiez le prénom, le nom, la ville et l’organisation.','warn');return;}
  prController?.abort();prController=new AbortController();const controller=prController,generation=++prGeneration,signal=controller.signal;const btn=document.getElementById('pr-launch');btn.disabled=true;prClear();
  const summary=document.getElementById('pr-summary');summary.hidden=false;const progress=new Map(),groups=['pr-registry','pr-encyclopedia','pr-publications','pr-books','pr-hal','pr-datacite','pr-social'];
- const current=()=>generation===prGeneration;const update=()=>{if(!current())return;const values=[...progress.values()];const count=values.reduce((n,x)=>n+x.count,0),failed=values.filter(x=>x.failed).length;summary.textContent=progress.size+'/'+groups.length+' rubriques traitées · '+count+' référence(s) potentielle(s).'+(failed?' '+failed+' rubrique(s) indisponible(s) ou partielle(s).':'')+' Aucun rapprochement d’identité automatique.'+(progress.size===groups.length?' Les recherches externes restent des liens à ouvrir.':' Les résultats apparaissent dès qu’ils arrivent.');};
+ const searchScope=prScope;const current=()=>generation===prGeneration&&(!searchScope||prScopeValid());const update=()=>{if(!current())return;const values=[...progress.values()];const count=values.reduce((n,x)=>n+x.count,0),failed=values.filter(x=>x.failed).length;summary.textContent=progress.size+'/'+groups.length+' rubriques traitées · '+count+' référence(s) potentielle(s).'+(failed?' '+failed+' rubrique(s) indisponible(s) ou partielle(s).':'')+' Aucun rapprochement d’identité automatique.'+(progress.size===groups.length?' Les recherches externes restent des liens à ouvrir.':' Les résultats apparaissent dès qu’ils arrivent.');};
  for(const id of groups)prSection(id,'Recherche…',[]);prLinks(first,last,city);update();renderProfessionalOverview(progress,first,last,false,org);document.getElementById('pr-overview')?.scrollIntoView?.({behavior:'smooth',block:'start'});
  function report(id,rows,failed=false,partial=false,status=null){if(!current())return;progress.set(id,{count:rows.length,failed:failed||partial,rows});prSection(id,status||(failed?'Source indisponible':rows.length+' résultat(s) à vérifier'+(partial?' · partiel':'')),rows);update();renderProfessionalOverview(progress,first,last,false,org);}
  const timer=setTimeout(()=>controller.abort(),22000);
@@ -2007,7 +2024,27 @@ async function runPublicResearch(){
  const rows=outcomes.flatMap(r=>r.status==='fulfilled'?r.value:[]),unique=[...new Map(rows.map(r=>[r.url,r])).values()];const errors=outcomes.filter(r=>r.status==='rejected').length;
  report('pr-social',unique,errors===outcomes.length,errors>0&&errors<outcomes.length);prSocialLinks(organizations);
  })();jobs.push(social);
- try{await Promise.allSettled(jobs);}finally{clearTimeout(timer);if(current()){btn.disabled=false;prController=null;update();renderProfessionalOverview(progress,first,last,true,org);}}
+ try{await Promise.allSettled(jobs);}finally{clearTimeout(timer);if(current()){btn.disabled=false;prController=null;update();renderProfessionalOverview(progress,first,last,true,org);if(searchScope?.active&&masterCaptures()&&prScopeValid()){prReady={first,last,generation,id:searchScope.id,epoch:searchScope.epoch};document.getElementById('pr-attach').hidden=!prSources.size;}}}
+}
+
+
+function prAttachSelected(){
+ if(!prReady||!prScopeValid()||!prScope.active||!masterCaptures()||prReady.generation!==prGeneration||M.draft.id!==prReady.id||!document.getElementById('pr-consent').checked||!document.getElementById('pr-consultation-consent').checked||!document.getElementById('pr-save-consent').checked){toast('La consultation doit être ouverte et les accords confirmés.','warn');return;}
+ const first=document.getElementById('pr-first').value.trim(),last=document.getElementById('pr-last').value.trim();
+ if(prNormalize(first)!==prNormalize(prReady.first)||prNormalize(last)!==prNormalize(prReady.last)||!prMatchesMaster(first,last)){toast('Relancez la recherche avec l’identité du consultant.','warn');return;}
+ const selected=[...document.querySelectorAll('#public-research-overlay input[data-pr-source]')].filter(e=>e.checked).map(e=>prSources.get(e.dataset.prSource)).filter(Boolean);
+ if(!selected.length){toast('Cochez au moins une référence confirmée par le consultant.','warn');return;}
+ const seen=new Set(M.draft.entries.filter(e=>e.kind==='public-reference').map(e=>e.url));
+ let added=0;for(const row of selected){if(seen.has(row.url))continue;seen.add(row.url);M.draft.entries.push({kind:'public-reference',label:'Référence professionnelle confirmée par le consultant',text:row.title+(row.role?'\nFonction publique déclarée : '+row.role:'')+'\nSource publique : '+row.url+'\nAccord du consultant déclaré ; ne constitue pas un élément de voyance.',url:row.url,timestamp:Date.now()});added++;}
+ if(added){M.draft.researchSubject={first,last};M.draft.lastAt=Date.now();masterStore();masterRefresh();}
+ document.getElementById('pr-save-consent').checked=false;toast(added?added+' référence(s) ajoutée(s) au brouillon, séparément des paroles.':'Références déjà jointes au dossier.','ok');
+}
+function masterRemovePublicReferences(){
+ if(!M.draft||M.draft.saveAttempted||!M.draft.entries.some(e=>e.kind==='public-reference')){toast('Aucune référence modifiable dans ce brouillon.','info');return;}
+ if(!confirm('Retirer les références publiques du brouillon uniquement, sans supprimer les autres résultats ?'))return;
+ M.draft.entries=M.draft.entries.filter(e=>e.kind!=='public-reference');delete M.draft.researchSubject;masterStore();masterRefresh();
+ if(L.draft?.master&&L.draft.id===M.draft.id){L.draft.entries=M.draft.entries;delete L.draft.researchSubject;listenStore();if(S.currentReport?.listenDraft?.master){S.currentReport.session.moduleLog=L.draft.entries;updateReportIdentityContent(S.currentReport);}}
+ toast('Références publiques retirées du brouillon.','ok');
 }
 
 /* ═══ ÉCOUTE SEULE — TRANSCRIPTION, SANS IA PENDANT L’APPEL ═══ */
@@ -2391,7 +2428,7 @@ function showListenReport(){
  document.getElementById('rapport-title').textContent=d.master?'COMPTE RENDU DE CONSULTATION':'COMPTE RENDU D’ÉCOUTE';
  document.getElementById('rapport-display').innerHTML=listenReportHTML(report);
  document.getElementById('rapport-loading').style.display='none';document.getElementById('rapport-content').style.display='block';
- prepareReportIdentity(report);
+ prepareReportIdentity(report);if(d.master&&d.researchSubject&&!report.session.clientId){document.getElementById('rp-first').value=d.researchSubject.first;document.getElementById('rp-last').value=d.researchSubject.last;}
  document.getElementById('rp-save-status').textContent=d.master?(M.draft?.saveAttempted?'Synchronisation en attente. Réessayez sans recréer de fiche.':'Indiquez le nom et le prénom, ou choisissez une fiche. L’application revient à zéro après confirmation Cloudflare.'):'Indiquez le prénom et le nom, ou sélectionnez une fiche existante. Le brouillon reste local avant cet enregistrement.';
  clearInterval(L.timer);L.timer=null;listenHidePanel();openOverlay('rapport-overlay');
 }
@@ -3675,6 +3712,7 @@ async function saveReportToClient(){
  const first=document.getElementById('rp-first').value.trim(),last=document.getElementById('rp-last').value.trim(),dob=readDOBField('rp-dob');
  if(!first||(!selected&&!last)){toast('Indiquez le prénom et le nom du consultant.','warn');return;}
  if(dob&&!parseDOBText(dob)){toast('Vérifiez la date de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
+ if(report.listenDraft?.master&&M.draft?.researchSubject&&prNormalize(first+' '+last)!==prNormalize(M.draft.researchSubject.first+' '+M.draft.researchSubject.last)){toast('Les références publiques concernent une autre identité. Corrigez le nom ou retirez les références du brouillon.','warn');return;}
  if(sess.clientId&&selected!==sess.clientId){toast('Ce rapport est déjà associé à une autre fiche.','warn');return;}
  report.saving=true;btn.disabled=true;status.textContent='Enregistrement en cours…';const isMaster=!!report.listenDraft?.master;
  try{
@@ -3953,7 +3991,7 @@ async function selectClient(id){
   if(remote){const local=localClient(id);if(local&&(local._pendingFields||local.consultations?.some(c=>c._cloudPending)||local.emailConsultations?.some(c=>c._cloudPending))){await flushPendingClient(local);const refreshed=await workerRequest('GET','/clients/'+id);client=refreshed||remote;}else client=remote;}
   else{const lc=ls('ma_client_'+id);client=lc?JSON.parse(lc):allClients.find(c=>c.id===id)||null;}
   if(!client)return;
-  if(!masterValid(requestMaster)||!masterMaySelect(id))return;S.activeClient=client;masterBind(client);updateClientBanner();closeOverlay('client-overlay');
+  if(!masterValid(requestMaster)||!masterMaySelect(id)||!masterResearchIdentityOK(client.name))return;S.activeClient=client;masterBind(client);updateClientBanner();closeOverlay('client-overlay');
   const nbConsult=client.consultations?.length||0;
   const nbEmail=client.emailConsultations?.length||0;
   if(S.session&&!S.session.endTime){
@@ -3982,14 +4020,14 @@ async function createClient(){
   if(creatingClient)return;
   const requestMaster=masterStamp();if(!masterMaySelect(''))return;
   if(S.session&&!S.session.endTime&&S.session.clientId){toast('Terminez la consultation actuelle avant de créer une autre fiche.','warn');return;}
-  const name=document.getElementById('nc-name').value.trim();
+  const name=document.getElementById('nc-name').value.trim();if(!masterResearchIdentityOK(name))return;
   if(!name){toast('Prenom requis','warn');return;}
   const payload={name,phone:document.getElementById('nc-phone').value.trim(),birthdate:readDOBField('nc-dob'),sign:document.getElementById('nc-sign').value.trim(),profile:document.getElementById('nc-profile').value.trim()};
   if(payload.birthdate&&!parseDOBText(payload.birthdate)){toast('Vérifiez la date de naissance (JJ/MM/AA ou JJ/MM/AAAA).','warn');return;}
   creatingClient=true;let saved;try{saved=await persistNewClient(payload);}finally{creatingClient=false;}
   if(!saved){toast('Fiche non enregistrée. Conservez les informations et réessayez.','err');return;}
   const client=saved.client;
-  if(!masterValid(requestMaster)||!masterMaySelect(''))return;S.activeClient=client;masterBind(client);if(S.session&&!S.session.endTime&&!S.session.clientId){S.session.clientId=client.id;S.session.clientName=client.name;document.getElementById('sbar-client').textContent=client.name;}updateClientBanner();closeOverlay('client-overlay');toast(saved.synced?'Client créé et synchronisé Cloudflare : '+name:'Client enregistré sur cet appareil. Synchronisation Cloudflare en attente.',saved.synced?'ok':'warn');
+  if(!masterValid(requestMaster)||!masterMaySelect('')||!masterResearchIdentityOK(client.name))return;S.activeClient=client;masterBind(client);if(S.session&&!S.session.endTime&&!S.session.clientId){S.session.clientId=client.id;S.session.clientName=client.name;document.getElementById('sbar-client').textContent=client.name;}updateClientBanner();closeOverlay('client-overlay');toast(saved.synced?'Client créé et synchronisé Cloudflare : '+name:'Client enregistré sur cet appareil. Synchronisation Cloudflare en attente.',saved.synced?'ok':'warn');
   document.getElementById('nc-name').value='';document.getElementById('nc-phone').value='';document.getElementById('nc-dob').value='';document.getElementById('nc-sign').value='';document.getElementById('nc-profile').value='';
 }
 
