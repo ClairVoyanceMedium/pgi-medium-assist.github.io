@@ -965,12 +965,14 @@ button:not(.cb-close):not(.mini-close):hover,
     </div>
     <!-- RAPPORTS TAB -->
     <div id="rbil-panel-rapports">
-      <input type="text" class="search-bar" id="rapport-search" placeholder="Rechercher par prénom ou date..." oninput="filterRapports()">
+      <input type="text" class="search-bar" id="rapport-search" placeholder="Nom, prénom ou date de consultation…" oninput="filterRapports(true)">
+      <div id="rapport-catalog-status" class="fhint" role="status" aria-live="polite"></div>
+      <button class="btn-secondary" type="button" onclick="refreshConsultationCatalog()">ACTUALISER LES CONSULTATIONS</button>
       <div id="rapports-list"><div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Aucun rapport sauvegarde.</div></div>
     </div>
     <!-- CLIENTS TAB -->
     <div id="rbil-panel-clients" style="display:none">
-      <input type="text" class="search-bar" id="rbil-client-search" placeholder="Rechercher par prenom, date, signe..." oninput="filterBilanClients()">
+      <input type="text" class="search-bar" id="rbil-client-search" placeholder="Nom, prénom, date de naissance…" oninput="filterBilanClients()">
       <div id="rbil-clients-list"><div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Chargement...</div></div>
     </div>
   </div>
@@ -4045,39 +4047,70 @@ async function autoSaveReport(){
  if(!local&&!synced)toast('Historique indisponible : téléchargez votre rapport.','warn');return {local,synced};
 }
 
-/* ═══ HISTORIQUE RAPPORTS ═══ */
-function openRapportsOverlay(){
-  if(masterOwns()){toast('Terminez d’abord la consultation principale.','warn');return;}
-  filterRapports();syncSavedReports(false).then(()=>filterRapports());
-  showRBilTab('rapports');
-  openOverlay('rapports-overlay');
+/* ═══ HISTORIQUE DE TOUTES LES CONSULTATIONS ═══ */
+const RC={generation:0,viewGeneration:0,connection:null,records:[],identities:new Map(),loading:false,checked:false,partial:false,done:0,total:0,visible:60};
+function searchNameNormalize(t){return String(t||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');}
+function searchNameRank(name,q){const query=searchNameNormalize(q).split(' ').filter(Boolean),words=searchNameNormalize(name).split(' ').filter(Boolean);if(!query.length)return 0;const same=[...words].sort().join(' ')=== [...query].sort().join(' ');if(same)return 3;const used=new Set();for(const t of [...query].sort((a,b)=>b.length-a.length)){let i=words.findIndex((w,i)=>!used.has(i)&&w===t);if(i<0)i=words.findIndex((w,i)=>!used.has(i)&&w.startsWith(t));if(i<0)return -1;used.add(i);}return 2;}
+function reportSearchRank(item,q){if(!String(q||'').trim())return 0;const names=[item.clientName||item.name||'',item.firstName&&item.lastName?item.firstName+' '+item.lastName:'',item.archiveName||''];const rank=Math.max(...names.map(n=>searchNameRank(n,q)));if(rank>=0)return rank;const raw=String(q).trim();if(/\d/.test(raw)){const terms=searchNameNormalize(raw).split(' ').filter(Boolean),hay=searchNameNormalize([names.join(' '),item.phone,item.birthdate,item.date,formatConsultDate(item.date)].filter(Boolean).join(' '));if(terms.length&&terms.every(t=>hay.includes(t)))return 1;}return -1;}
+function clientSearchRank(c,q){const rank=reportSearchRank(c,q);if(rank>=0)return rank;const v=searchNameNormalize(q);return v&&searchNameNormalize(c.sign||'').startsWith(v)?1:-1;}
+function orderedSearch(list,q,rank){return list.map((r,i)=>({r,i,rank:rank(r,q)})).filter(x=>x.rank>=0).sort((a,b)=>b.rank-a.rank||a.i-b.i).map(x=>x.r);}
+function consultationMeta(client,record,kind,index,local=false){
+ const key=consultationKey(record);const date=consultationDate(record)||record.date||'';const id='consult:'+encodeURIComponent(client.id)+':'+kind+':'+(key?encodeURIComponent(key):'legacy-'+index+'-'+encodeURIComponent(date));
+ return {id,clientId:client.id,clientName:client.name||'',birthdate:client.birthdate||'',date,resume:String(record.summary||'').slice(0,200),sessionId:kind==='phone'?record.sessionId||key||null:null,recordKey:key,recordIndex:index,recordDate:record.date||'',recordSummary:String(record.summary||''),recordKind:kind,recordOnly:true,followup:kind==='phone'&&!!followupMeta(record),localOnly:local};
 }
-function filterRapports(){
-  const q=(document.getElementById('rapport-search')?.value||'').toLowerCase();
-  const reports=reportCatalog();
-  const filtered=reports.filter(r=>!q||r.clientName?.toLowerCase().includes(q)||r.date?.includes(q));
-  const container=document.getElementById('rapports-list');
-  if(!filtered.length){container.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Aucun rapport sauvegarde.</div>';return;}
-  container.innerHTML='';
-  filtered.forEach(r=>{
-    const d=document.createElement('div');d.className='consult-item';
-    d.innerHTML='<div class="consult-date">'+new Date(r.date).toLocaleDateString('fr-FR')+' — '+escapeHtml(r.clientName||'')+'</div><div class="consult-summary">'+escapeHtml(r.resume||'')+'</div>';
-    d.addEventListener('click',function(){viewSavedReport(r.id);});
-    if(r.clientId&&r.sessionId){const b=document.createElement('button');b.type='button';b.className='btn-secondary followup-action';b.textContent='REPRENDRE CETTE CONSULTATION';b.addEventListener('click',e=>{e.stopPropagation();resumeConsultation(r.clientId,r.sessionId);});d.appendChild(b);}
-    container.appendChild(d);
-  });
+function metadataFromClient(client,local=false){return [...(Array.isArray(client.consultations)?client.consultations:[]).map((c,i)=>consultationMeta(client,c,'phone',i,local)),...(Array.isArray(client.emailConsultations)?client.emailConsultations:[]).map((c,i)=>consultationMeta(client,c,'email',i,local))];}
+function sameConsultation(a,b){return a.id===b.id||!!(a.clientId&&b.clientId===a.clientId&&a.recordKind===b.recordKind&&a.recordKey&&a.recordKey===b.recordKey);}
+function hasArchiveFor(meta,record){return meta.recordKind==='phone'&&meta.sessionId&&record.sessionId===meta.sessionId&&(!record.clientId||record.clientId===meta.clientId);}
+function completeReportCatalog(){
+ const rcValid=RC.checked&&RC.connection===reportConnection();const identities=rcValid?RC.identities:new Map();const rows=rcValid?[...RC.records]:[];
+ // A locally pending consultation remains visible even if the cloud catalogue is temporarily inaccessible.
+ for(const c of localArray('ma_clients_index')){const client=localClient(c.id);if(!client?.id)continue;if(!identities.has(c.id))identities.set(c.id,{name:client.name,birthdate:client.birthdate});for(const m of metadataFromClient(client,true))if(!rows.some(x=>sameConsultation(x,m)))rows.push(m);}
+ const archives=reportCatalog(),out=[];
+ for(const a of archives){const match=rows.find(m=>hasArchiveFor(m,a));if(match){out.push({...match,id:a.id,archiveId:a.id,archiveName:a.clientName,archiveFullText:a.fullText,archiveAvailable:!!a.fullText,localOnly:!!(a._cloudPending&&match.localOnly)});}else{const c=identities.get(a.clientId);out.push({...a,archiveName:a.clientName,clientName:c?.name||a.clientName,birthdate:c?.birthdate||a.birthdate||'',recordKind:'archive',localOnly:!!a._cloudPending});}}
+ for(const m of rows)if(!archives.some(a=>hasArchiveFor(m,a)))out.push(m);
+ return out.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||String(a.clientName).localeCompare(String(b.clientName),'fr'));
+}
+function openRapportsOverlay(){
+ if(masterOwns()){toast('Terminez d’abord la consultation principale.','warn');return;}
+ RC.viewGeneration++;RC.visible=60;showRBilTab('rapports');openOverlay('rapports-overlay');filterRapports();refreshConsultationCatalog();
+}
+async function refreshConsultationCatalog(){
+ const generation=++RC.generation,connection=reportConnection(),valid=()=>generation===RC.generation&&connection===reportConnection();RC.connection=connection;RC.loading=true;RC.checked=true;RC.partial=false;RC.done=0;RC.total=0;RC.records=[];RC.identities=new Map();RC.visible=60;filterRapports();
+ const [archiveOK,index]=await Promise.all([syncSavedReports(false),loadClients()]);if(!valid())return;RC.partial=!archiveOK||!Array.isArray(index);const clients=Array.isArray(index)?index:[];RC.total=clients.length;
+ for(const c of clients){if(c?.id)RC.identities.set(c.id,{name:c.name,birthdate:c.birthdate});}
+ // Only one authenticated read per client, four at a time; retain catalogue metadata, never duplicate transcripts in the catalogue.
+ for(let i=0;i<clients.length;i+=4){if(!valid())return;const batch=clients.slice(i,i+4);const results=await Promise.all(batch.map(c=>workerRequest('GET','/clients/'+encodeURIComponent(c.id))));if(!valid())return;
+  for(let j=0;j<batch.length;j++){const c=results[j],ref=batch[j];if(c?.id===ref.id){RC.identities.set(c.id,{name:c.name,birthdate:c.birthdate});RC.records.push(...metadataFromClient(c,false));}else RC.partial=true;RC.done++;}filterRapports();}
+ if(valid()){RC.loading=false;filterRapports();if(document.getElementById('rbil-panel-clients').style.display!=='none')filterBilanClients();}
+}
+function filterRapports(reset=false){
+ if(reset)RC.visible=60;const q=document.getElementById('rapport-search')?.value||'',reports=completeReportCatalog(),filtered=orderedSearch(reports,q,reportSearchRank);
+ const status=document.getElementById('rapport-catalog-status');if(status)status.textContent=RC.loading?'Chargement des dossiers'+(RC.total?' · '+RC.done+'/'+RC.total:'')+'… '+reports.length+' consultation(s) affichable(s).':(RC.partial?'Historique partiel : certaines données Cloudflare sont indisponibles. ':'')+filtered.length+' consultation(s)'+(q?' trouvée(s)':' enregistrée(s)');
+ const container=document.getElementById('rapports-list');container.innerHTML='';
+ if(!filtered.length){container.textContent=RC.loading?'Recherche des consultations…':RC.partial?'Aucun résultat dans les dossiers accessibles.':q?'Aucune consultation ne correspond à cette recherche.':'Aucune consultation enregistrée.';return;}
+ for(const row of filtered.slice(0,RC.visible)){
+  const d=document.createElement('div');d.className='consult-item';const detail=document.createElement('div');detail.className='consult-date';detail.textContent=(row.clientName||'Consultation sans nom')+' — '+formatConsultDate(row.date);const title=document.createElement('div');title.className='consult-summary';title.textContent=(row.recordKind==='email'?'PAR E-MAIL':row.followup?'SUITE DE CONSULTATION':row.recordKind==='phone'?'CONSULTATION ORALE':'RAPPORT')+(row.birthdate?' · Né(e) le '+row.birthdate:'')+(row.localOnly?' · local / à synchroniser':'');const excerpt=document.createElement('div');excerpt.className='consult-summary';excerpt.textContent=row.resume||'';d.append(detail,title,excerpt);d.addEventListener('click',()=>viewSavedReport(row.id));
+  const view=document.createElement('button');view.type='button';view.className='btn-secondary';view.textContent='VOIR LE RAPPORT';view.addEventListener('click',e=>{e.stopPropagation();viewSavedReport(row.id);});d.appendChild(view);
+  if(row.clientId&&row.sessionId&&row.recordKind!=='email'){const b=document.createElement('button');b.type='button';b.className='btn-secondary followup-action';b.textContent='REPRENDRE CETTE CONSULTATION';b.addEventListener('click',e=>{e.stopPropagation();resumeConsultation(row.clientId,row.sessionId);});d.appendChild(b);}container.appendChild(d);
+ }
+ if(filtered.length>RC.visible){const more=document.createElement('button');more.type='button';more.className='btn-secondary';more.textContent='AFFICHER LES '+Math.min(60,filtered.length-RC.visible)+' SUIVANTES';more.onclick=()=>{RC.visible+=60;filterRapports();};container.appendChild(more);}
+}
+function exactConsultationRecord(client,row){if(client?.id!==row.clientId)return null;const arr=row.recordKind==='email'?client.emailConsultations:client.consultations;if(!Array.isArray(arr))return null;if(row.recordKey){const matches=arr.filter(r=>consultationKey(r)===row.recordKey);return matches.length===1?matches[0]:null;}const v=arr[row.recordIndex];return v&&v.date===row.recordDate&&String(v.summary||'')===row.recordSummary?v:null;}
+function legacyConsultationText(client,record,row){
+ if(row.recordKind==='email')return 'CONSULTATION PAR E-MAIL\nCLIENT : '+client.name+'\nDATE : '+formatConsultDate(record.date)+'\n\nQUESTION DU CONSULTANT\n'+(record.question||'Question non enregistrée.')+'\n\nRÉPONSE DU VOYANT\n'+(record.response||'Réponse non enregistrée.')+'\n';
+ if(record.fullText)return record.fullText;
+ return 'COMPTE RENDU DE CONSULTATION (ARCHIVE)\nCLIENT : '+client.name+'\nDATE : '+formatConsultDate(row.date)+'\n\nRÉSUMÉ ENREGISTRÉ\n'+(record.summary||'Aucun résumé enregistré.')+(record.keyPoints?.length?'\n\nPOINTS CLÉS\n'+record.keyPoints.map(t=>'- '+t).join('\n'):'')+(record.notes?'\n\nNOTES\n'+record.notes:'')+(record.transcript?'\n\nTRANSCRIPTION CONSERVÉE\n'+record.transcript:'')+'\n';
 }
 async function viewSavedReport(id){
-  if(masterOwns()){toast('Terminez l’enregistrement de cette consultation avant d’ouvrir un autre rapport.','warn');return;}
-  const reports=reportCatalog();const r=reports.find(x=>x.id===id);if(!r)return;
-  S.currentReport={fullText:r.fullText,archivedOriginal:r.fullText,archiveId:r.id,generatedAt:r.date,readOnly:!!r.clientId||!r.sessionId,data:{resume:r.resume||''},session:{id:r.sessionId,clientId:r.clientId,clientName:r.clientName,clientBirthdate:r.birthdate||'',startTime:new Date(r.date).getTime(),endTime:0,pausedMs:0,elements:{tarot:[],numerologie:null,horoscope:null,astrologie:null,angeGardien:null,main:null,pendule:[],alertes:[],compatibilite:null}}};
-  closeOverlay('rapports-overlay');
-  document.getElementById('rapport-loading').style.display='none';
-  document.getElementById('rapport-display').innerHTML=listenArchivedHTML(r.fullText);
-  document.getElementById('rapport-title').textContent='RAPPORT — '+r.clientName;
-  document.getElementById('rapport-content').style.display='block';
-  prepareReportIdentity(S.currentReport);
-  openOverlay('rapport-overlay');
+ if(masterOwns()){toast('Terminez l’enregistrement de cette consultation avant d’ouvrir un autre rapport.','warn');return;}
+ const row=completeReportCatalog().find(x=>x.id===id);if(!row)return;const stamp=masterStamp(),view=++RC.viewGeneration;let r=row;
+ if(row.recordOnly){const conn=reportConnection();const remote=await workerRequest('GET','/clients/'+encodeURIComponent(row.clientId));if(view!==RC.viewGeneration||!masterValid(stamp)||masterOwns()||conn!==reportConnection())return;const cached=localClient(row.clientId);let item=exactConsultationRecord(remote,row),client=remote;if(!item){item=exactConsultationRecord(cached,row);client=cached;}
+  if(item&&client){r={...row,clientName:client.name,birthdate:client.birthdate||'',fullText:item.fullText||row.archiveFullText||legacyConsultationText(client,item,row)};}
+  else if(row.archiveAvailable&&row.archiveFullText){r={...row,fullText:row.archiveFullText};}
+  else{toast('Ce rapport précis est momentanément inaccessible. Aucun autre dossier n’a été ouvert.','warn');return;}}
+ if(!r.fullText){toast('Aucun texte intégral enregistré pour ce rapport.','warn');return;}
+ S.currentReport={fullText:r.fullText,archivedOriginal:r.fullText,archiveId:r.archiveId||r.id,generatedAt:r.date,readOnly:!!r.clientId||!r.sessionId,data:{resume:r.resume||''},session:{id:r.sessionId,clientId:r.clientId,clientName:r.clientName,clientBirthdate:r.birthdate||'',startTime:new Date(r.date).getTime(),endTime:0,pausedMs:0,elements:{tarot:[],numerologie:null,horoscope:null,astrologie:null,angeGardien:null,main:null,pendule:[],alertes:[],compatibilite:null}}};
+ closeOverlay('rapports-overlay');document.getElementById('rapport-loading').style.display='none';document.getElementById('rapport-display').innerHTML=listenArchivedHTML(r.fullText);document.getElementById('rapport-title').textContent='RAPPORT — '+r.clientName;document.getElementById('rapport-content').style.display='block';prepareReportIdentity(S.currentReport);openOverlay('rapport-overlay');
 }
 
 /* ═══ EMAIL ═══ */
@@ -4102,8 +4135,8 @@ function updateEmailClientDisplay(){
 function openEmailClientSearch(){filterEmailClients();openOverlay('email-client-overlay');loadClients().then(()=>filterEmailClients());}
 function filterEmailClients(){
   const q=(document.getElementById('email-client-search')?.value||'').toLowerCase();
-  const clients=JSON.parse(ls('ma_clients_index')||'[]');
-  const filtered=clients.filter(c=>!q||c.name?.toLowerCase().includes(q)||c.birthdate?.includes(q)||c.phone?.includes(q));
+  const clients=allClients.length?allClients:localArray('ma_clients_index');
+  const filtered=orderedSearch(clients,q,clientSearchRank);
   const container=document.getElementById('email-client-list');
   if(!filtered.length){container.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;padding:12px">Aucun client trouve.</div>';return;}
   container.innerHTML='';
@@ -4232,10 +4265,7 @@ async function restoreSharedSettings(){const profile=await workerRequest('GET','
 async function saveSharedSettings(){const payload={};for(const k of ['ma_extra','ma_services','ma_lang','ma_sys_prompt']){const v=ls(k);if(v!=null)payload[k]=v;}return workerRequest('PUT','/settings/medium-preferences',{value:JSON.stringify(payload)});}
 function renderClientList(){
   const q=(document.getElementById('client-search')?.value||'').toLowerCase();
-  const filtered=allClients.filter(c=>{
-    if(!q)return true;
-    return c.name?.toLowerCase().includes(q)||c.phone?.includes(q)||c.birthdate?.includes(q);
-  });
+  const filtered=orderedSearch(allClients,q,clientSearchRank);
   const container=document.getElementById('client-list-container');
   if(!filtered.length){container.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Aucun client trouve.</div>';return;}
   container.innerHTML='';
@@ -4252,10 +4282,7 @@ function filterClients(){
   if(!q){renderClientList();return;}
   const terms=q.split(/\s+/);
   const container=document.getElementById('client-list-container');
-  const filtered=allClients.filter(c=>{
-    const hay=[c.name||'',c.phone||'',c.birthdate||'',c.sign||'',c.profile||'',c.notes||''].join(' ').toLowerCase();
-    return terms.every(t=>hay.includes(t));
-  });
+  const filtered=orderedSearch(allClients,q,clientSearchRank);
   if(!filtered.length){container.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Aucun client trouve.</div>';return;}
   container.innerHTML='';
   filtered.forEach(c=>{
@@ -4661,7 +4688,7 @@ function setSuggestionLoading(v){
   else if(el.className==='loading'){el.className='ph';el.textContent='En attente d\'analyse...';}
 }
 function openOverlay(id){const el=document.getElementById(id);if(!el)return;const wasOpen=el.classList.contains('show');el.classList.add('show');if(!wasOpen&&id.startsWith('mod-')){const scroll=el.querySelector('.module-scroll-content');if(scroll)scroll.scrollTop=0;}}
-function closeOverlay(id){if(id==='mod-notes'){if(NB.busy){toast('Enregistrement ou chargement en cours.','warn');return;}nbSnapshot();}if(id==='rapport-overlay'&&S.currentReport?.recordOnly&&S.currentReport?.saving){toast('Enregistrement en cours, patientez un instant.','info');return;}document.getElementById(id)?.classList.remove('show');}
+function closeOverlay(id){if(id==='rapports-overlay')RC.viewGeneration++;if(id==='mod-notes'){if(NB.busy){toast('Enregistrement ou chargement en cours.','warn');return;}nbSnapshot();}if(id==='rapport-overlay'&&S.currentReport?.recordOnly&&S.currentReport?.saving){toast('Enregistrement en cours, patientez un instant.','info');return;}document.getElementById(id)?.classList.remove('show');}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('.mini-overlay.show'))return;const module=[...document.querySelectorAll('.overlay[id^="mod-"].show')].pop();if(module){e.preventDefault();closeOverlay(module.id);}});
 function overlayClose(e,id){if(e.target.id===id)closeOverlay(id);}
 function miniClose(e,id){if(e.target.id===id)closeOverlay(id);}
@@ -4732,7 +4759,7 @@ function showRBilTab(tab){
     if(panel) panel.style.display=t===tab?'block':'none';
     if(btn) btn.classList.toggle('active-tab',t===tab);
   });
-  if(tab==='clients'){loadBilanClients();}
+  if(tab==='clients'){loadBilanClients();}else{filterRapports();}
 }
 async function loadBilanClients(){
   await loadClients();
@@ -4740,11 +4767,7 @@ async function loadBilanClients(){
 }
 function filterBilanClients(){
   const q=(document.getElementById('rbil-client-search')?.value||'').toLowerCase().trim();
-  const terms=q?q.split(/ +/):[];
-  const list=terms.length?allClients.filter(c=>{
-    const hay=[c.name||'',c.phone||'',c.birthdate||'',c.sign||''].join(' ').toLowerCase();
-    return terms.every(t=>hay.includes(t));
-  }):allClients;
+  const list=orderedSearch(allClients,q,clientSearchRank);
   const container=document.getElementById('rbil-clients-list');
   if(!list.length){container.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Aucun client.</div>';return;}
   // Build DOM nodes safely (no onclick escaping issues)
