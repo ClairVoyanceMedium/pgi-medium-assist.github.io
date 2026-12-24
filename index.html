@@ -2726,12 +2726,13 @@ function listenStopMic(){
   L.flush=finish;timer=setTimeout(finish,1400);try{rec.stop();}catch(e){finish();}
  });
 }
+function createConsultationRecognition(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)throw Error('speech-unavailable');const rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=cfg.lang||'fr-FR';rec.maxAlternatives=1;return rec;}
 function listenStartRecognition(){
  if(!L.draft||!['starting','recording'].includes(L.phase))return;
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){L.phase='paused';L.warning='Reconnaissance vocale non prise en charge par ce navigateur.';listenEndTime();listenRefresh();return;}
  let rec;
- try{rec=new SR();L.rec=rec;rec.continuous=true;rec.interimResults=true;rec.lang=cfg.lang||'fr-FR';rec.maxAlternatives=1;}
+ try{rec=createConsultationRecognition();L.rec=rec;}
  catch(e){L.phase='paused';L.warning='Micro indisponible.';listenEndTime();listenRefresh();return;}
  const d=L.draft,seen=new Map();let highest=-1;
  const valid=()=>L.rec===rec&&L.draft===d;
@@ -3227,7 +3228,7 @@ function showSessionBar(show){
 }
 
 /* ═══ RECONNAISSANCE VOCALE ═══ */
-let recognition=null,recognitionSerial=0;
+let recognition=null;
 // Some mobile speech engines emit expanding cumulative transcripts as new final results.
 // Use a small time-bounded overlap filter, not global text deduplication.
 const SPEECH_REPLAY_MS=6000,SPEECH_EXPANSION_MS=12000;
@@ -3310,18 +3311,18 @@ function isAutoVoiceResponse(data,latest){
 }
 function startRecognition(){
   if(S.isPaused||!S.listening||S.stopping)return;
-  try{initReco();if(!recognition)throw Error('micro');recognition.start();}
-  catch(e){if(S.listening&&!S.isPaused)togglePause(window.MediumNative?'Micro Android indisponible. Vérifiez son accès dans les réglages, puis appuyez sur Reprendre.':'Impossible de démarrer le micro. Vérifiez le navigateur, puis reprenez.');}
+  try{initReco();if(!recognition)throw Error('speech-unavailable');recognition.start();}
+  catch(e){const failed=recognition;recognition=null;try{failed?.abort();}catch{}if(S.listening&&!S.isPaused)togglePause(window.MediumNative?'Le micro doré n’a pas pu démarrer. Appuyez sur Reprendre.':'Impossible de démarrer le micro. Vérifiez le navigateur, puis reprenez.');}
 }
 function initReco(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   const previous=recognition;recognition=null;if(previous){try{previous.abort();}catch(e){}}
-  const rec=new SR();recognition=rec;rec.continuous=true;rec.interimResults=true;rec.lang=cfg.lang;rec.maxAlternatives=1;
-  rec._recognitionSerial=++recognitionSerial;const sess=S.session;const finalized=new Map(),roles=new Map(),turnContexts=S.voiceTurnContexts;let highestFinalIndex=-1;
+  const rec=createConsultationRecognition();recognition=rec;
+  const sess=S.session;const finalized=new Map(),roles=new Map(),turnContexts=S.voiceTurnContexts;let highestFinalIndex=-1;
   function roleFor(i){if(!roles.has(i))roles.set(i,{role:S.voiceTurn,serial:S.voiceTurnSerial});return roles.get(i);}
   function contextFor(role){if(!turnContexts.has(role.serial))turnContexts.set(role.serial,{transcript:'',_speechTail:null});return turnContexts.get(role.serial);}
   const valid=()=>recognition===rec&&S.session===sess&&!sess?.endTime;
-  rec.onstart=()=>{if(valid()&&S.listening&&!S.isPaused){S.micActive=true;if(!S.processing)setStatus('listening');}};
+  rec.onstart=()=>{if(valid()&&S.listening&&!S.isPaused){S.micActive=true;if(!S.session?.transcript?.trim())document.getElementById('transcript-text').textContent='Micro actif. Parlez maintenant…';if(!S.processing)setStatus('listening');}};
   rec.onresult=e=>{
     if(!valid()||S.isPaused||(!S.listening&&!S.stopping))return;
     let changed=false,consultantChanged=false,interimParts=[];
@@ -3543,7 +3544,7 @@ async function getSuggestion(customMsg=null,manual=false){
   if(!manual&&!customMsg&&S.isPaused)return;
   if(S.processing){if(manual)S.liveForcePending=true;scheduleLiveSuggestion();return;}
   const transcript=sourceSession?.transcript||'';const clientLength=voiceAnalysisLength(sourceSession);
-  const autoMode=!customMsg&&sourceSession?.lastAnalysisRole==='auto';const latestAuto=sourceSession?.lastAutoText||'';
+  const autoMode=!customMsg&&sourceSession?.lastAnalysisRole==='auto';const latestAuto=sourceSession?.lastAutoText||(manual&&autoMode?String(sourceSession?.transcript||'').split('DIALOGUE NON ATTRIBUÉ : ').pop().trim().slice(-1400):'');
   if(!transcript.trim()&&!customMsg)return;
   if(!manual&&!customMsg&&clientLength<=S.liveReviewedLength)return;
   if(Date.now()<(S.aiCooldownUntil||0)){if(manual)toast('Quota IA temporairement atteint. La transcription reste disponible.','warn');scheduleLiveSuggestion();return;}
@@ -3555,7 +3556,7 @@ async function getSuggestion(customMsg=null,manual=false){
   const msg=customMsg||(autoMode?autoPrompt:manualPrompt);
   try{
     const raw=await callAI(msg,autoMode?440:420);
-    if(!raw||S.session!==sourceSession||S.liveEpoch!==epoch||sourceSession?.endTime||S.stopping){if(autoMode&&S.session===sourceSession&&S.liveEpoch===epoch&&(!raw))sourceSession.lastAutoText=(latestAuto+' '+(sourceSession.lastAutoText||'')).trim().slice(-1400);return;}
+    if(!raw||S.session!==sourceSession||S.liveEpoch!==epoch||sourceSession?.endTime||S.stopping){if(!raw&&S.session===sourceSession&&S.liveEpoch===epoch&&!sourceSession?.endTime&&!S.stopping){if(autoMode)sourceSession.lastAutoText=(latestAuto+' '+(sourceSession.lastAutoText||'')).trim().slice(-1400);const el=document.getElementById('suggestion-text');if(!sourceSession?.suggestions?.length){el.className='ph';el.textContent=needsAISetup()?'Connectez l’IA dans les paramètres pour recevoir des suggestions. La transcription reste active.':'Suggestion momentanément indisponible. La transcription reste conservée ; appuyez sur SUGGÉRER MAINTENANT pour réessayer.';}}return;}
     const data=safeJSON(raw);
     if(data?.suggestion&&(!autoMode||isAutoVoiceResponse(data,latestAuto))){if(/\b(mourir|mort|d[ée]c[ée]s|d[ée]c[ée]der|maladie|hospitalisation|sant[ée]|suicide)\b/i.test(autoMode?latestAuto:sourceSession?.lastConsultantText||''))data.opportunite=null;renderResponse(data);masterRecordAssist('ASSISTANCE DORÉE',data);if(S.session&&masterLegacyCapture())S.session.suggestions.push({...data,timestamp:Date.now()});}
     if(sourceSession)S.liveReviewedLength=Math.max(S.liveReviewedLength,clientLength);
