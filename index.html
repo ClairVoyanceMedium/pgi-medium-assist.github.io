@@ -3155,7 +3155,7 @@ function setVoiceTurn(turn){
   // Keep the microphone running. Existing partial results retain their original selected speaker.
   if(!S.isPaused&&!S.processing)setStatus(S.micActive?'listening':'starting');
 }
-function togglePause(){
+function togglePause(reason=''){
   if(M.phase==='paused'){toast('Reprenez la consultation principale.','warn');return;}
   if(!S.session||S.session.endTime||S.stopping)return;
   if(!S.isPaused){
@@ -3164,7 +3164,7 @@ function togglePause(){
     const oldRecognition=recognition;recognition=null;if(oldRecognition){try{oldRecognition.abort();}catch(e){}}
     stopSpeakerDetection();document.getElementById('transcript-interim').textContent='';
     setStatus('paused');document.getElementById('sbar-pause').textContent='REPRENDRE';
-    toast('Consultation en pause','warn');
+    if(reason){document.getElementById('status-txt').textContent='Micro indisponible';toast(reason,'err');}else toast('Consultation en pause','warn');
   } else {
     S.isPaused=false;
     if(S.session.pauseStart)S.session.pausedMs+=Date.now()-S.session.pauseStart;
@@ -3311,13 +3311,13 @@ function isAutoVoiceResponse(data,latest){
 function startRecognition(){
   if(S.isPaused||!S.listening||S.stopping)return;
   try{initReco();if(!recognition)throw Error('micro');recognition.start();}
-  catch(e){if(S.listening&&!S.isPaused)togglePause();toast('Impossible de démarrer le micro. Vérifiez le navigateur.','err');}
+  catch(e){if(S.listening&&!S.isPaused)togglePause(window.MediumNative?'Micro Android indisponible. Vérifiez son accès dans les réglages, puis appuyez sur Reprendre.':'Impossible de démarrer le micro. Vérifiez le navigateur, puis reprenez.');}
 }
 function initReco(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   const previous=recognition;recognition=null;if(previous){try{previous.abort();}catch(e){}}
   const rec=new SR();recognition=rec;rec.continuous=true;rec.interimResults=true;rec.lang=cfg.lang;rec.maxAlternatives=1;
-  rec._token=++recognitionSerial;const sess=S.session;const finalized=new Map(),roles=new Map(),turnContexts=S.voiceTurnContexts;let highestFinalIndex=-1;
+  rec._recognitionSerial=++recognitionSerial;const sess=S.session;const finalized=new Map(),roles=new Map(),turnContexts=S.voiceTurnContexts;let highestFinalIndex=-1;
   function roleFor(i){if(!roles.has(i))roles.set(i,{role:S.voiceTurn,serial:S.voiceTurnSerial});return roles.get(i);}
   function contextFor(role){if(!turnContexts.has(role.serial))turnContexts.set(role.serial,{transcript:'',_speechTail:null});return turnContexts.get(role.serial);}
   const valid=()=>recognition===rec&&S.session===sess&&!sess?.endTime;
@@ -3347,8 +3347,7 @@ function initReco(){
     if(e.error==='no-speech'||e.error==='aborted')return;
     if(['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error)){
       if(document.hidden&&e.error==='network'&&S.listening&&!S.isPaused){S.backgroundWait=true;S.micActive=false;recognition=null;try{rec.abort();}catch(err){}if(masterOwns()){M.draft.interrupted=true;masterStore();}setStatus('paused');document.getElementById('status-txt').textContent='Micro suspendu par Android';return;}
-      if(S.listening&&!S.isPaused)togglePause();
-      toast(e.error==='network'?'Reconnaissance interrompue : vérifiez la connexion, puis reprenez.':'Micro indisponible : vérifiez les autorisations du navigateur.','err');
+      if(S.listening&&!S.isPaused)togglePause(e.error==='network'?'Reconnaissance interrompue : vérifiez la connexion, puis reprenez.':window.MediumNative?'Micro Android indisponible : vérifiez les autorisations Microphone et Notifications, puis reprenez.':'Micro indisponible : vérifiez les autorisations du navigateur, puis reprenez.');
     }
   };
   rec.onend=()=>{
