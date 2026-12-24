@@ -318,7 +318,7 @@ footer{flex-shrink:0;padding:9px 12px 13px;background:rgba(17,17,17,0.98);
 #master-followup-context[hidden],#report-followup-actions[hidden],#rp-followup-btn[hidden],#rp-global-btn[hidden]{display:none!important}#master-followup-context{margin-bottom:8px;padding:12px;border:1px solid #8e7947;color:#e8d6a4;background:#211e18}#master-followup-context summary{font-weight:800;font-size:12px;cursor:pointer}#master-followup-content{margin-top:8px;color:#e5e0d4;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.followup-action{margin-top:8px;min-height:44px;background:rgba(201,162,39,.14);border:1px solid #9c8249;color:#f8dfa3;font-weight:800}.followup-group{border:1px solid #786540;border-radius:12px;padding:8px;margin:9px 0;background:rgba(201,162,39,.035)}.followup-group-title{color:#e6d2a0;font-size:11px;font-weight:800;margin-bottom:8px}.global-summary-card{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .listen-dialogue-row{border-bottom:1px solid #39424b;padding:9px 0;white-space:normal;overflow-wrap:anywhere;line-height:1.55}.listen-dialogue-row:last-child{border-bottom:0}.listen-dialogue-role{display:block;color:#a6dfea;font-size:10px;font-weight:800;letter-spacing:.3px;margin-bottom:3px}.listen-dialogue-row[data-role="voyant"] .listen-dialogue-role{color:#e6c6ff}
 .footer-public[hidden]{display:none!important}.footer-public .fbt-label{color:#c0edff;font-size:9px;white-space:normal;line-height:1.2;letter-spacing:0;max-width:100%;overflow-wrap:normal}#fgroup-idle,#fgroup-active{flex-wrap:wrap}#master-storage{font-size:10px;color:#ffce85;line-height:1.4;margin-top:3px}#master-storage[hidden]{display:none!important}.consult-decision-row{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:8px 0}.consult-decision-row #btn-save-rapport{order:-1;flex:1 1 155px;min-height:46px;width:auto;margin:0!important;white-space:normal;line-height:1.35}.consult-decision-row #btn-cancel-consultation{flex:1 1 135px;min-height:46px;width:auto;margin:0!important;border:1px solid #a47765;color:#f6d1bc;background:#392923;white-space:normal;line-height:1.35}.consult-decision-row #btn-cancel-consultation[hidden]{display:none!important}.consult-decision-row #btn-cancel-consultation:disabled{opacity:.55}.master-preparing #rapport-display,.master-preparing #report-actions,.master-preparing #report-save-home{display:none!important}#master-pause,#master-stop{padding:7px 12px;border:1px solid #9b8252;background:#302819;color:#f6dfa5}
-#master-stop{border-color:#b56e67;background:#3b201e;color:#ffe1dc}
+#master-stop{border-color:#b56e67;background:#3b201e;color:#ffe1dc}#master-cancel{padding:7px 10px;border:1px solid #a47765;color:#f6d1bc;background:#392923}#master-cancel[hidden]{display:none!important}.master-buttons{flex-wrap:wrap}
 #master-active .master-buttons{flex-wrap:wrap;justify-content:flex-end;max-width:100%}#master-consult button:disabled{opacity:.55;cursor:default}
 .master-results-card{border:1px solid #75633e}
 /* OVERLAYS */
@@ -661,7 +661,7 @@ button:not(.cb-close):not(.mini-close):hover,
 <!-- CONSULTATION MAÎTRE, indépendante des microphones -->
 <div id="master-consult" role="group" aria-label="Gestion de la consultation">
  <button type="button" class="master-open" id="master-open" onclick="masterOpen()">OUVRIR LA CONSULTATION</button>
- <div id="master-active" hidden><div id="master-state" aria-live="polite"></div><div class="master-buttons"><button type="button" id="master-pause" onclick="masterPause()">PAUSE</button><button type="button" id="master-stop" onclick="masterStop()">ARRÊTER</button></div></div>
+ <div id="master-active" hidden><div id="master-state" aria-live="polite"></div><div class="master-buttons"><button type="button" id="master-pause" onclick="masterPause()">PAUSE</button><button type="button" id="master-stop" onclick="masterStop()">ARRÊTER</button><button type="button" id="master-cancel" onclick="masterDiscardUnsaved()" hidden>ANNULER</button></div></div>
  <div id="master-storage" hidden role="status">Conservation temporaire : gardez cette page ouverte jusqu’à l’enregistrement.</div>
 </div>
 <!-- SESSION BAR -->
@@ -2086,6 +2086,7 @@ function masterRefresh(){
  status.textContent=(M.phase==='active'?(M.draft.followup?'SUITE DE CONSULTATION OUVERTE · ':'CONSULTATION OUVERTE · '):M.phase==='paused'?'EN PAUSE · rien n’est ajouté · ':M.phase==='ready'?'CONSULTATION TERMINÉE · en attente d’enregistrement · ':'FINALISATION · ')+name+' · '+M.draft.entries.length+' résultat(s)';
  pause.hidden=M.phase==='ready'||M.phase==='ending';pause.disabled=M.transition;pause.textContent=M.phase==='paused'?'REPRENDRE':'PAUSE';
  stop.disabled=M.transition;stop.textContent=M.phase==='ready'?'ENREGISTRER':'ARRÊTER';
+ const cancel=document.getElementById('master-cancel');cancel.hidden=M.phase!=='ready'||!!M.draft.saveAttempted;cancel.disabled=!!M.transition||!!S.currentReport?.saving;
 }
 function masterRestore(){
  try{const x=draftStorageRead(MASTER_KEY);if(!x||!String(x.id).startsWith('sess_listen_master_')||!Array.isArray(x.entries)||!Array.isArray(x.segments))return;
@@ -2179,7 +2180,7 @@ function masterReportLoading(message){
  document.getElementById('btn-save-rapport').disabled=true;document.getElementById('rp-cloud-connect').hidden=true;document.getElementById('rp-save-status').textContent='Vous pouvez renseigner l’identité, puis enregistrer, ou annuler ce brouillon.';consultDecisionState(null);openOverlay('rapport-overlay');
 }
 function masterDiscardEmpty(){if(M.phase!=='ready'||!M.draft||M.draft.entries.length||M.draft.segments.some(v=>String(v.transcript||'').trim())||M.draft.saveAttempted)return;masterReset(false);}
-function masterDiscardUnsaved(){if(M.phase!=='ready'||M.transition||!M.draft||M.draft.saveAttempted||S.currentReport?.saving)return false;if(!confirm('Annuler cette consultation non enregistrée ? Seul ce brouillon sera supprimé. Aucun dossier déjà enregistré ne sera modifié.'))return false;masterReset(false);return true;}
+function masterDiscardUnsaved(){if(M.phase!=='ready'||M.transition||!M.draft||M.draft.saveAttempted||S.currentReport?.saving)return false;const id=M.draft.id;showConfirm('Annuler la consultation','Annuler cette consultation non enregistrée ? Aucun dossier déjà enregistré ne sera modifié.',()=>{if(M.phase==='ready'&&!M.transition&&M.draft?.id===id&&!M.draft.saveAttempted&&!S.currentReport?.saving)masterReset(false);});return true;}
 async function masterShowFinal(){
  if(!M.draft||M.phase!=='ready'||M.transition||S.currentReport?.saving)return;
  if(L.phase==='summarizing'&&L.draft?.master){masterReportLoading(L.warning);return;}
@@ -2207,7 +2208,7 @@ function masterClearModuleFields(){
 }
 function masterReset(confirmed=true){
  const id=M.draft?.id;if(id){NB.drafts.delete('consultation:'+id);if(NB.scope==='consultation:'+id){NB.scope=null;NB.attempt=null;NB.editing=null;NB.rows=[];closeOverlay('mod-notes');nbEl('nb-title').value='';nbEl('nb-text').value='';}}if(S.currentReport)S.currentReport.saving=false;M.epoch++;M.phase='idle';M.transition=false;M.resumeMode=null;M.draft=null;
- draftStorageRemove(MASTER_KEY);draftStorageRemove(LISTEN_DRAFT_KEY);M.storage='local';M.preparedId=null;M.cloudSetup=false;M.followupPanelKey=null;document.getElementById('rapport-content').classList.remove('master-preparing');
+ draftStorageRemove(MASTER_KEY);if(draftStorageRead(LISTEN_DRAFT_KEY)?.id===id)draftStorageRemove(LISTEN_DRAFT_KEY);M.storage='local';M.preparedId=null;M.cloudSetup=false;M.followupPanelKey=null;document.getElementById('rapport-content').classList.remove('master-preparing');
  if(L.draft?.id===id)listenRemoveDraft(id);
  closeOverlay('rapport-overlay');clearAll();fillReportIdentity(null);document.getElementById('rapport-display').innerHTML='';consultDecisionState(null);masterClearModuleFields();masterRefresh();toast(confirmed?'Consultation enregistrée dans Cloudflare. Prêt pour une nouvelle consultation.':'Consultation annulée. Aucun dossier créé.','ok');
 }
@@ -3113,7 +3114,13 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ═══ SESSION ═══ */
-function startConsultation(){
+async function startConsultation(){
+  if(M.draft&&M.phase==='ready'){await masterShowFinal();return;}
+  if(M.draft&&M.phase==='paused'&&!M.transition){
+    if(M.resumeMode==='silver'||(L.draft&&!L.draft.endedAt&&!L.draft.master)){toast('Reprenez puis arrêtez l’écoute argentée avant le micro doré.','info');return;}
+    await masterPause();
+    if(S.session&&!S.session.endTime)return; // existing gold recording was resumed
+  }
   if(masterMicBlocked())return;
   if(listenBusy()||((listenPanelOpen()||masterOwns())&&L.draft&&!L.draft.endedAt)){toast('Arrêtez l’écoute argentée avant de démarrer la consultation dorée.','warn');return;}
   if(listenPanelOpen())listenHidePanel();
@@ -5478,6 +5485,7 @@ function setSuggestionLoading(v){
 function openOverlay(id){const el=document.getElementById(id);if(!el)return;const wasOpen=el.classList.contains('show');el.classList.add('show');if(!wasOpen&&id.startsWith('mod-')){const scroll=el.querySelector('.module-scroll-content');if(scroll)scroll.scrollTop=0;}}
 function closeOverlay(id){if(id==='rapports-overlay')RC.viewGeneration++;if(id==='mod-notes'){if(NB.busy){toast('Enregistrement ou chargement en cours.','warn');return;}nbSnapshot();}if(id==='rapport-overlay'&&S.currentReport?.recordOnly&&S.currentReport?.saving){toast('Enregistrement en cours, patientez un instant.','info');return;}document.getElementById(id)?.classList.remove('show');}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('.mini-overlay.show'))return;const module=[...document.querySelectorAll('.overlay[id^="mod-"].show')].pop();if(module){e.preventDefault();closeOverlay(module.id);}});
+function mediumAssistBack(){const overlays=[...document.querySelectorAll('.overlay.show,.mini-overlay.show')];if(!overlays.length)return false;const e=overlays.reduce((top,x)=>Number(getComputedStyle(x).zIndex||0)>=Number(getComputedStyle(top).zIndex||0)?x:top);if(e.id==='confirm-overlay'){confirmNo();return true;}if(e.id==='rapport-overlay'){closeOverlay(e.id);return true;}if(e.id==='listen-overlay'){closeListenOnly();return true;}const b=[...e.querySelectorAll('button[onclick]')].find(x=>(x.getAttribute('onclick')||'').includes('close'));if(b)b.click();else closeOverlay(e.id);return true;}
 function overlayClose(e,id){if(e.target.id===id)closeOverlay(id);}
 function miniClose(e,id){if(e.target.id===id)closeOverlay(id);}
 function toast(msg,type='ok'){
